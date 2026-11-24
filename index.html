@@ -1,0 +1,789 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>여행 계획 대시보드</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  /* ===================== 노션 컬러 토큰 ===================== */
+  /* 밝은 베이직 톤 — 순백·순흑을 피하고 채도를 낮춰 눈의 피로를 줄임 */
+  :root {
+    color-scheme: light;
+    --bg: #faf8f4; --text: #3b3833; --text-2: #8b867d; --line: #e8e3da; --hover: #f1ede6; --focus: #f7efd9;
+    /* hd: 섹션 제목 띠 / bg: 콜아웃 배경 / tag: 태그 */
+    --hd-gray: #ebe7e0;  --bg-gray: #f2efea;  --fg-gray: #8b867d;  --tag-gray: #e6e1d9;
+    --hd-brown: #ece1d8; --bg-brown: #f4ede7; --fg-brown: #93705a; --tag-brown: #ebdfd5;
+    --hd-orange: #f1e1d1;--bg-orange: #f7eee5;--fg-orange: #b9783f;--tag-orange: #f2e0cd;
+    --hd-yellow: #efe5c9;--bg-yellow: #f7f2e3;--fg-yellow: #a88b43;--tag-yellow: #f1e6c6;
+    --hd-green: #dde8dc; --bg-green: #eef3ec; --fg-green: #5e8a6b; --tag-green: #dce8db;
+    --hd-blue: #dce7ee;  --bg-blue: #edf2f5;  --fg-blue: #5a86a3;  --tag-blue: #d9e5ee;
+    --hd-purple: #e6dfec;--bg-purple: #f3eff5;--fg-purple: #876ea1;--tag-purple: #e6ddee;
+    --hd-pink: #f0dfe6;  --bg-pink: #f7eef2;  --fg-pink: #ad6184;  --tag-pink: #f1dee7;
+    --hd-red: #f1dcda;   --bg-red: #f8ecea;   --fg-red: #bf5f58;   --tag-red: #f3dcd8;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 56px; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Pretendard", ui-sans-serif, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased;
+  }
+  input, select, textarea, button { font: inherit; color: inherit; }
+  input, select, textarea { background: transparent; border: 0; border-radius: 4px; min-width: 0; }
+  input:focus, select:focus, textarea:focus { outline: none; background: var(--focus); }
+  input::placeholder, textarea::placeholder { color: var(--text-2); opacity: .6; }
+  input[type=checkbox] { width: 16px; height: 16px; margin: 0; accent-color: #2383e2; cursor: pointer; flex: none; }
+  button { cursor: pointer; }
+
+  /* ===================== 상단 바 ===================== */
+  .topbar {
+    position: sticky; top: 0; z-index: 20; height: 46px; display: flex; align-items: center; gap: 12px;
+    padding: 0 12px; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .crumb { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 30%; flex: none; }
+  .toc { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; }
+  .toc::-webkit-scrollbar { display: none; }
+  .toc a { color: var(--text-2); text-decoration: none; font-size: 13px; padding: 4px 8px; border-radius: 4px; white-space: nowrap; }
+  .toc a:hover, .toc a.active { background: var(--hover); color: var(--text); }
+  .menu { position: relative; flex: none; }
+  .menu summary { list-style: none; cursor: pointer; padding: 4px 8px; border-radius: 4px; color: var(--text-2); font-size: 18px; line-height: 1; }
+  .menu summary::-webkit-details-marker { display: none; }
+  .menu summary:hover { background: var(--hover); }
+  .menu .pop {
+    position: absolute; right: 0; top: 34px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.12); padding: 6px; min-width: 190px; display: flex; flex-direction: column;
+  }
+  .menu .pop button, .menu .pop label { text-align: left; background: none; border: 0; padding: 7px 10px; border-radius: 4px; font-size: 14px; cursor: pointer; }
+  .menu .pop button:hover, .menu .pop label:hover { background: var(--hover); }
+
+  /* ===================== 페이지 ===================== */
+  .page { max-width: 1160px; margin: 0 auto; padding: 40px clamp(16px, 5vw, 64px) 120px; }
+  .page-icon { font-size: 64px; line-height: 1; margin-bottom: 8px; }
+  .page-title { width: 100%; font-size: clamp(30px, 5vw, 40px); font-weight: 700; padding: 2px 0; letter-spacing: -0.01em; }
+  .page-desc { width: 100%; color: var(--text-2); padding: 4px 0; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
+
+  h2.hd {
+    display: block; font-size: 20px; font-weight: 700; margin: 28px 0 12px; padding: 4px 10px; border-radius: 4px;
+    background: var(--hl, transparent);
+  }
+  h3 { font-size: 17px; font-weight: 700; margin: 0 0 4px; }
+  .callout { display: flex; gap: 10px; background: var(--cb, var(--bg-gray)); border-radius: 6px; padding: 16px 18px; margin: 4px 0 10px; min-width: 0; }
+  .callout > .ic { font-size: 20px; line-height: 1.4; flex: none; }
+  .callout > .cbody { flex: 1; min-width: 0; }
+  .callout hr { margin: 8px 0 10px; border-color: color-mix(in srgb, var(--text) 12%, transparent); }
+  .hint { color: var(--text-2); font-size: 14px; margin: 0 0 10px; }
+  .blue   { --hl: var(--hd-blue);   --cb: var(--bg-blue); }
+  .yellow { --hl: var(--hd-yellow); --cb: var(--bg-yellow); }
+  .green  { --hl: var(--hd-green);  --cb: var(--bg-green); }
+  .purple { --hl: var(--hd-purple); --cb: var(--bg-purple); }
+  .gray   { --hl: var(--hd-gray);   --cb: var(--bg-gray); }
+  .callout .db { background: color-mix(in srgb, var(--bg) 70%, transparent); }
+
+  .cols { display: grid; gap: 14px; align-items: start; }
+  .cols-snap { grid-template-columns: 1.1fr 1.4fr 1fr; }
+  .cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cols > .callout { margin: 0; height: 100%; }
+
+  /* ===================== 스냅샷 ===================== */
+  .prop { display: flex; align-items: center; gap: 6px; min-height: 32px; flex-wrap: wrap; }
+  .prop > b { font-weight: 600; flex: none; }
+  .prop > input:not([type=date]) { flex: 1; padding: 3px 4px; }
+  .prop input[type=date] { padding: 3px 2px; }
+  .auto { color: var(--text-2); font-size: 14px; }
+  .dday { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: var(--tag-red); color: var(--text); }
+  .dday:empty { display: none; }
+
+  .wx-city { width: 100%; padding: 3px 4px; font-size: 14px; color: var(--text-2); }
+  .wx-now { display: flex; align-items: center; gap: 12px; margin: 6px 0 10px; }
+  .wx-now .em { font-size: 40px; line-height: 1; }
+  .wx-now .t { font-size: 30px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .wx-now .d { font-size: 13px; color: var(--text-2); }
+  .wx-days { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; text-align: center; font-size: 12px; }
+  .wx-days div { background: color-mix(in srgb, var(--bg) 55%, transparent); border-radius: 6px; padding: 6px 2px; }
+  .wx-days .em { font-size: 18px; display: block; }
+  .wx-days .hi { font-weight: 700; }
+  .wx-days .lo { color: var(--text-2); }
+  .wx-msg { color: var(--text-2); font-size: 14px; padding: 8px 0; }
+
+  .clock { font-variant-numeric: tabular-nums; }
+  .clock .big { font-size: 34px; font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; }
+  .clock .lab { font-size: 13px; color: var(--text-2); margin-top: 2px; }
+  .clock .row { display: flex; justify-content: space-between; border-top: 1px solid color-mix(in srgb, var(--text) 12%, transparent); padding-top: 8px; margin-top: 10px; font-size: 14px; }
+
+  /* ===================== 데이터베이스(표) ===================== */
+  .views { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin-bottom: 0; }
+  .views button { background: none; border: 0; padding: 6px 8px 7px; font-size: 14px; color: var(--text-2); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .views button.on { color: var(--text); border-bottom-color: var(--text); font-weight: 600; }
+  .db { overflow-x: auto; background: var(--bg); border-radius: 4px; }
+  .db table { border-collapse: collapse; width: max-content; min-width: 100%; font-size: 14px; }
+  .db th {
+    text-align: left; font-weight: 500; color: var(--text-2); font-size: 13px; padding: 7px 8px; white-space: nowrap;
+    border-bottom: 1px solid var(--line); border-right: 1px solid var(--line);
+  }
+  .db th .ti { opacity: .7; margin-right: 6px; font-size: 12px; }
+  .db td { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: 0; height: 36px; vertical-align: middle; }
+  .db th:last-child, .db td:last-child { border-right: 0; }
+  .db tr:hover td { background: color-mix(in srgb, var(--hover) 60%, transparent); }
+  .db td > input[type=text], .db td > input[type=date], .db td > input[type=time] { width: 100%; height: 35px; padding: 0 8px; }
+  .db td.t-title input { font-weight: 600; }
+  .db td.t-check { text-align: center; }
+  .db td.t-money input, .db td.t-calc { text-align: right; font-variant-numeric: tabular-nums; }
+  .db td.t-calc { padding: 0 8px; color: var(--text-2); white-space: nowrap; }
+  .db td.t-icon input { text-align: center; }
+  .db .sticky { position: sticky; left: 0; background: var(--bg); z-index: 1; }
+  .db td.x, .db th.x { width: 30px; border-right: 0; }
+  .del { background: none; border: 0; color: var(--text-2); opacity: 0; width: 30px; height: 34px; font-size: 16px; }
+  tr:hover .del, .todo:hover .del, .del:focus { opacity: .7; }
+  .del:hover { opacity: 1; color: var(--fg-red); }
+  .addrow td { border-right: 0; }
+  .add { background: none; border: 0; color: var(--text-2); font-size: 14px; padding: 7px 8px; text-align: left; border-radius: 4px; }
+  .add:hover { background: var(--hover); color: var(--text); }
+  .calc td { border-bottom: 0; color: var(--text-2); font-size: 12px; text-align: right; padding: 6px 8px; height: auto; white-space: nowrap; }
+  .calc td b { color: var(--text); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .calc td:first-child { text-align: left; }
+  .maplink { color: var(--text-2); text-decoration: none; font-size: 12px; padding: 0 6px; opacity: 0; }
+  tr:hover .maplink { opacity: .8; }
+  .cellwrap { display: flex; align-items: center; }
+  .cellwrap input { flex: 1; height: 35px; padding: 0 8px; }
+
+  /* 선택(태그) */
+  select.pill {
+    appearance: none; -webkit-appearance: none; cursor: pointer; margin: 0 6px; padding: 1px 8px; border-radius: 4px;
+    background: var(--tag, var(--tag-gray)); font-size: 13px; max-width: calc(100% - 12px); white-space: nowrap;
+  }
+  select.pill.empty { background: transparent; color: var(--text-2); opacity: .6; }
+  select.pill:focus { outline: 2px solid #2383e2; }
+  select.pill option { background: var(--bg); color: var(--text); }
+
+  /* 진행 막대 */
+  .prog { display: flex; align-items: center; gap: 6px; min-width: 110px; }
+  .prog .bar { flex: 1; height: 6px; border-radius: 99px; background: var(--tag-gray); overflow: hidden; }
+  .prog .bar i { display: block; height: 100%; background: var(--fg-blue); }
+  .prog .bar i.over { background: var(--fg-red); }
+  .prog span { font-size: 12px; width: 36px; text-align: right; }
+  .neg { color: var(--fg-red) !important; }
+
+  /* 보드 */
+  .board { display: flex; gap: 12px; overflow-x: auto; padding: 10px 0 4px; align-items: flex-start; }
+  .bcol { flex: 0 0 240px; }
+  .bcol-h { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); margin-bottom: 8px; }
+  .bcol-h .pillv { padding: 1px 8px; border-radius: 4px; background: var(--tag); color: var(--text); }
+  .card {
+    background: var(--bg); border-radius: 6px; padding: 9px 10px; margin-bottom: 8px; cursor: pointer;
+    box-shadow: 0 0 0 1px var(--line), 0 2px 4px rgba(0,0,0,.04);
+  }
+  .card:hover { background: var(--hover); }
+  .card .ct { font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+  .card .cm { display: flex; flex-wrap: wrap; gap: 4px; font-size: 12px; color: var(--text-2); align-items: center; }
+  .card .tag { padding: 0 6px; border-radius: 3px; background: var(--tag); color: var(--text); }
+
+  /* 체크리스트 */
+  .group-title { width: 100%; font-size: 17px; font-weight: 700; padding: 0 2px; }
+  .todo { display: flex; align-items: center; gap: 8px; min-height: 30px; }
+  .todo input[type=text] { flex: 1; padding: 2px 4px; }
+  .todo.done input[type=text] { text-decoration: line-through; color: var(--text-2); }
+  .todo .del { width: 24px; height: 26px; }
+  .todo .bullet { width: 16px; text-align: center; color: var(--text-2); flex: none; }
+  .memo-head { color: var(--text-2); font-size: 14px; margin: 0; }
+  .count { font-size: 12px; color: var(--text-2); font-weight: 400; margin-left: 6px; }
+
+  textarea.memo { width: 100%; min-height: 120px; resize: none; overflow: hidden; padding: 2px 4px; line-height: 1.7; }
+
+  /* ===================== 반응형 ===================== */
+  @media (max-width: 1000px) {
+    .cols-snap { grid-template-columns: 1fr 1fr; }
+    .cols-snap > :first-child { grid-column: 1 / -1; }
+  }
+  @media (max-width: 700px) {
+    .cols-snap, .cols-3 { grid-template-columns: 1fr; }
+    .page { padding-top: 24px; }
+    .page-icon { font-size: 48px; }
+    .crumb { display: none; }
+    .callout { padding: 14px 12px; }
+    .callout > .ic { display: none; }
+    .del, .maplink { opacity: .5; }
+  }
+  @media print {
+    .topbar, .add, .del, .views, .addrow { display: none !important; }
+    .db { overflow: visible; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="crumb" id="crumb">✈️ 여행 계획 대시보드</div>
+  <nav class="toc" id="toc">
+    <a href="#snapshot">스냅샷</a><a href="#plan">여행 계획</a><a href="#budget">여행 예산</a>
+    <a href="#packing">준비물</a><a href="#pretrip">여행 전 체크</a><a href="#memo">메모</a>
+  </nav>
+  <details class="menu">
+    <summary aria-label="메뉴">•••</summary>
+    <div class="pop">
+      <button type="button" id="exportBtn">⬇ 내보내기 (파일 저장)</button>
+      <label>⬆ 불러오기<input type="file" id="importInput" accept=".json,application/json" hidden></label>
+      <button type="button" id="resetBtn">↺ 새 여행으로 초기화</button>
+    </div>
+  </details>
+</header>
+
+<main class="page" id="page"></main>
+
+<script>
+/* =====================================================================
+   옵션 정의 (태그 이름·색은 여기서 바꾸면 됩니다)
+   색: gray brown orange yellow green blue purple pink red
+   ===================================================================== */
+const TYPE_OPTS = [
+  { v: "✈️ 여행", c: "blue" }, { v: "🏨 체크인", c: "purple" }, { v: "🍽️ 식사", c: "orange" },
+  { v: "🎟️ 체험", c: "pink" }, { v: "🚕 교통", c: "yellow" }, { v: "📸 관광", c: "green" },
+  { v: "🛍️ 쇼핑", c: "red" }, { v: "😴 휴식", c: "gray" },
+];
+const ITIN_STATUS = [{ v: "계획 중", c: "gray" }, { v: "진행 중", c: "blue" }, { v: "완료", c: "green" }, { v: "건너뛰기", c: "red" }];
+const EXP_STATUS  = [{ v: "예정", c: "gray" }, { v: "예약됨", c: "yellow" }, { v: "결제됨", c: "green" }, { v: "환불됨", c: "red" }];
+const PAY_OPTS    = [{ v: "💳 카드", c: "blue" }, { v: "💵 현금", c: "green" }, { v: "📱 디지털", c: "purple" }, { v: "🔄 선불", c: "orange" }];
+const PRIORITY    = [{ v: "필수", c: "red" }, { v: "있으면 좋음", c: "yellow" }, { v: "선택", c: "gray" }];
+const DAY_COLORS  = ["blue", "green", "orange", "purple", "pink", "yellow", "red", "brown"];
+
+/* 데이터베이스 컬럼 정의 */
+const COLS = {
+  itinerary: [
+    { k: "title",  label: "활동",      type: "title",  w: 200, ph: "새 활동" },
+    { k: "day",    label: "날짜",      type: "day",    w: 150 },
+    { k: "time",   label: "시간",      type: "time",   w: 110 },
+    { k: "place",  label: "장소",      type: "place",  w: 180 },
+    { k: "type",   label: "유형",      type: "select", w: 120, opts: TYPE_OPTS },
+    { k: "status", label: "상태",      type: "select", w: 110, opts: ITIN_STATUS },
+    { k: "cost",   label: "예상 비용", type: "money",  w: 120, sum: true },
+    { k: "booked", label: "예약됨",    type: "check",  w: 70 },
+    { k: "note",   label: "비고",      type: "text",   w: 220 },
+    { k: "budget", label: "예산",      type: "budgetcat", w: 130 },
+  ],
+  expenses: [
+    { k: "title",   label: "경비",      type: "title",  w: 200, ph: "새 경비" },
+    { k: "amount",  label: "금액",      type: "money",  w: 120, sum: true },
+    { k: "date",    label: "날짜",      type: "date",   w: 150 },
+    { k: "pay",     label: "지급",      type: "select", w: 120, opts: PAY_OPTS },
+    { k: "status",  label: "상태",      type: "select", w: 110, opts: EXP_STATUS },
+    { k: "cat",     label: "예산 범주", type: "budgetcat", w: 130 },
+    { k: "receipt", label: "영수증",    type: "check",  w: 70 },
+    { k: "note",    label: "비고",      type: "text",   w: 220 },
+  ],
+  budget: [
+    { k: "icon",     label: "아이콘",    type: "icon",   w: 64 },
+    { k: "cat",      label: "카테고리",  type: "title",  w: 150, ph: "새 카테고리" },
+    { k: "priority", label: "우선순위",  type: "select", w: 130, opts: PRIORITY },
+    { k: "plan",     label: "계획",      type: "money",  w: 120, sum: true },
+    { k: "spent",    label: "지출",      type: "calc",   w: 120 },
+    { k: "left",     label: "잔액",      type: "calc",   w: 120 },
+    { k: "note",     label: "비고",      type: "text",   w: 260 },
+  ],
+};
+const TYPE_ICON = { title: "Aa", text: "≡", place: "📍", select: "◉", day: "◉", budgetcat: "↗", check: "☑", money: "#", date: "▦", time: "◷", icon: "☺", calc: "Σ" };
+const NEW_ROW = { itinerary: () => ({ status: "계획 중" }), expenses: () => ({ status: "예정" }), budget: () => ({ priority: "선택" }) };
+
+/* =====================================================================
+   기본 데이터 (새 여행 시작 시)
+   ===================================================================== */
+const blank = () => ({
+  title: "여행 계획 대시보드",
+  desc: "필요한 모든 정보를 한눈에 확인하세요.",
+  trip: { dest: "", start: "", end: "", purpose: "", stay: "", ref: "", city: "" },
+  view: "table",
+  itinerary: [],
+  expenses: [],
+  budget: [
+    { icon: "✈️", cat: "항공", priority: "필수" },
+    { icon: "🏨", cat: "숙소", priority: "필수" },
+    { icon: "🍽️", cat: "식비", priority: "필수" },
+    { icon: "🚕", cat: "교통", priority: "필수" },
+    { icon: "🎟️", cat: "체험", priority: "있으면 좋음" },
+    { icon: "🛍️", cat: "쇼핑", priority: "선택" },
+    { icon: "📦", cat: "기타", priority: "선택" },
+  ],
+  packing: [
+    { icon: "🧳", title: "필수품", items: ["여권 / 신분증", "티켓 / 탑승권", "지갑 / 카드", "휴대폰 + 충전기", "어댑터 / 파워뱅크", "여행 보험 서류"].map(t => ({ text: t })) },
+    { icon: "👕", title: "의류 및 개인 용품", items: ["상의", "하의", "속옷 / 양말", "재킷 / 레이어", "신발", "세면 용품", "의약품"].map(t => ({ text: t })) },
+    { icon: "💻", title: "업무 및 전자기기", items: ["노트북 + 충전기", "헤드폰", "카메라", "SIM 카드 / eSIM", "백업 파일"].map(t => ({ text: t })) },
+  ],
+  pretrip: ["항공편 예약", "숙소 예약", "비자 요건 확인", "여행자 보험 가입", "오프라인 지도 다운로드", "환전 / 해외결제 카드 확인", "eSIM 설정 또는 현지 SIM 구매", "여행 일정 공유하기", "모든 기기 충전하기"].map(t => ({ text: t })),
+  memo: [{ text: "" }, { text: "" }, { text: "" }],
+});
+
+/* ===================== 저장 ===================== */
+const KEY = "hyo-planner:v3";
+let S = (() => { try { const r = localStorage.getItem(KEY); if (r) return Object.assign(blank(), JSON.parse(r)); } catch {} return blank(); })();
+if (!Array.isArray(S.memo)) S.memo = [{ text: String(S.memo || "") }];
+let saveTimer;
+const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }, 200); };
+
+/* ===================== 유틸 ===================== */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = (v = "") => String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const num = n => Number(n || 0).toLocaleString("ko-KR");
+const won = n => "₩" + num(n);
+const parseNum = s => { const n = Number(String(s).replace(/[^\d.-]/g, "")); return isFinite(n) ? n : 0; };
+const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s || "");
+const toD = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const diff = (a, b) => Math.round((toD(b) - toD(a)) / 86400000);
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const WK = "일월화수목금토";
+const getPath = p => p.split(".").reduce((o, k) => o[k], S);
+const setPath = (p, v) => { const ks = p.split("."), last = ks.pop(); ks.reduce((o, k) => o[k], S)[last] = v; };
+const mapUrl = q => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+const sum = (arr, k) => arr.reduce((a, r) => a + (Number(r[k]) || 0), 0);
+
+function tripLen() {
+  const { start, end } = S.trip;
+  return isDate(start) && isDate(end) && diff(start, end) >= 0 ? diff(start, end) + 1 : 0;
+}
+function dayOptions() {
+  const n = tripLen() || 7, out = [];
+  for (let i = 0; i < Math.min(n, 60); i++) {
+    let label = `${i + 1}일차`;
+    if (isDate(S.trip.start)) { const d = toD(S.trip.start); d.setDate(d.getDate() + i); label += ` · ${d.getMonth() + 1}/${d.getDate()} (${WK[d.getDay()]})`; }
+    out.push({ v: `${i + 1}일차`, label, c: DAY_COLORS[i % DAY_COLORS.length] });
+  }
+  return out;
+}
+function budgetOptions() {
+  return S.budget.filter(b => b.cat).map(b => ({ v: b.cat, label: `${b.icon ? b.icon + " " : ""}${b.cat}`, c: "brown" }));
+}
+function optsFor(col) {
+  if (col.type === "day") return dayOptions();
+  if (col.type === "budgetcat") return budgetOptions();
+  return col.opts;
+}
+const spentOf = cat => sum(S.expenses.filter(e => e.cat && e.cat === cat), "amount");
+
+/* ===================== 셀 렌더 ===================== */
+function pillHTML(opts, val, attrs) {
+  const list = [...opts];
+  if (val && !list.some(o => o.v === val)) list.push({ v: val, c: "gray" });
+  const cur = list.find(o => o.v === val);
+  return `<select class="pill ${val ? "" : "empty"}" style="--tag:var(--tag-${cur ? cur.c : "gray"})" ${attrs}>
+    <option value="">선택</option>${list.map(o => `<option value="${esc(o.v)}" data-c="${o.c}" ${o.v === val ? "selected" : ""}>${esc(o.label || o.v)}</option>`).join("")}</select>`;
+}
+
+function cellHTML(tbl, col, r, i) {
+  const a = `data-tbl="${tbl}" data-row="${i}" data-k="${col.k}" aria-label="${esc(col.label)}"`;
+  const v = r[col.k];
+  switch (col.type) {
+    case "select": case "day": case "budgetcat": return pillHTML(optsFor(col), v, a);
+    case "check": return `<input type="checkbox" ${a} ${v ? "checked" : ""}>`;
+    case "money": return `<input type="text" inputmode="numeric" class="num" placeholder="" ${a} value="${v ? num(v) : ""}">`;
+    case "date":  return `<input type="date" ${a} value="${esc(v || "")}">`;
+    case "time":  return `<input type="time" ${a} value="${esc(v || "")}">`;
+    case "calc":  return `<span data-calc="${tbl}:${col.k}:${i}"></span>`;
+    case "place": return `<div class="cellwrap"><input type="text" ${a} value="${esc(v || "")}"><a class="maplink" href="#" data-map="${tbl}:${i}" title="지도에서 보기">↗</a></div>`;
+    default:      return `<input type="text" ${a} value="${esc(v || "")}" placeholder="${col.type === "title" ? esc(col.ph || "") : ""}">`;
+  }
+}
+
+function tableHTML(tbl) {
+  const cols = COLS[tbl], rows = S[tbl];
+  const span = cols.length + 1;
+  return `<div class="db"><table>
+    <thead><tr>${cols.map((c, ci) => `<th class="${c.type === "title" && ci === 0 ? "sticky" : ""}" style="width:${c.w}px;min-width:${c.w}px"><span class="ti">${TYPE_ICON[c.type]}</span>${c.label}</th>`).join("")}<th class="x"></th></tr></thead>
+    <tbody>
+      ${rows.map((r, i) => `<tr data-rowid="${tbl}:${i}">${cols.map((c, ci) => `<td class="t-${c.type} ${c.type === "title" && ci === 0 ? "sticky" : ""}">${cellHTML(tbl, c, r, i)}</td>`).join("")}
+        <td class="x"><button class="del" type="button" data-del="${tbl}" data-row="${i}" title="삭제" aria-label="행 삭제">×</button></td></tr>`).join("")}
+      <tr class="addrow"><td colspan="${span}"><button class="add" type="button" data-add="${tbl}">+ 새로 만들기</button></td></tr>
+      <tr class="calc">${cols.map((c, ci) => `<td>${ci === 0 ? `개수 <b>${rows.length}</b>` : c.sum ? `합계 <b data-sum="${tbl}:${c.k}"></b>` : (tbl === "budget" && (c.k === "spent" || c.k === "left")) ? `합계 <b data-sum="${tbl}:${c.k}"></b>` : ""}</td>`).join("")}<td></td></tr>
+    </tbody></table></div>`;
+}
+
+/* ===================== 보드 (날짜별) ===================== */
+function boardHTML() {
+  const days = dayOptions();
+  const groups = days.map(d => ({ ...d, rows: [] }));
+  const none = { v: "", label: "날짜 없음", c: "gray", rows: [] };
+  S.itinerary.forEach((r, i) => {
+    const g = groups.find(x => x.v === r.day) || (r.day ? (groups.push({ v: r.day, label: r.day, c: "gray", rows: [] }), groups[groups.length - 1]) : none);
+    g.rows.push({ r, i });
+  });
+  const all = none.rows.length ? [none, ...groups] : groups;
+  const tagC = (opts, v) => (opts.find(o => o.v === v) || {}).c || "gray";
+  return `<div class="board">${all.map(g => {
+    g.rows.sort((a, b) => (a.r.time || "99").localeCompare(b.r.time || "99"));
+    const tot = g.rows.reduce((a, x) => a + (Number(x.r.cost) || 0), 0);
+    return `<div class="bcol">
+      <div class="bcol-h"><span class="pillv" style="--tag:var(--tag-${g.c})">${esc(g.label)}</span><span>${g.rows.length}</span>${tot ? `<span style="margin-left:auto">${won(tot)}</span>` : ""}</div>
+      ${g.rows.map(({ r, i }) => `<div class="card" data-open="${i}" tabindex="0">
+        <div class="ct">${esc(r.title || "제목 없음")}</div>
+        <div class="cm">
+          ${r.time ? `<span>${esc(r.time)}</span>` : ""}
+          ${r.type ? `<span class="tag" style="--tag:var(--tag-${tagC(TYPE_OPTS, r.type)})">${esc(r.type)}</span>` : ""}
+          ${r.status ? `<span class="tag" style="--tag:var(--tag-${tagC(ITIN_STATUS, r.status)})">${esc(r.status)}</span>` : ""}
+          ${r.booked ? `<span>☑ 예약됨</span>` : ""}
+        </div>
+        ${r.place ? `<div class="cm" style="margin-top:4px">📍 ${esc(r.place)}</div>` : ""}
+        ${r.cost ? `<div class="cm" style="margin-top:2px">${won(r.cost)}</div>` : ""}
+      </div>`).join("")}
+      <button class="add" type="button" data-add="itinerary" data-preset-day="${esc(g.v)}">+ 새로 만들기</button>
+    </div>`; }).join("")}</div>`;
+}
+
+/* ===================== 체크리스트 ===================== */
+function todosHTML(path, items, bullet = false) {
+  return items.map((it, i) => `<div class="todo ${it.done && !bullet ? "done" : ""}">
+      ${bullet ? `<span class="bullet">•</span>` : `<input type="checkbox" data-list="${path}" data-row="${i}" data-k="done" ${it.done ? "checked" : ""} aria-label="완료">`}
+      <input type="text" data-list="${path}" data-row="${i}" data-k="text" value="${esc(it.text || "")}" placeholder="${bullet ? "리스트" : "할 일"}">
+      <button class="del" type="button" data-del-item="${path}" data-row="${i}" aria-label="삭제">×</button>
+    </div>`).join("") + `<button class="add" type="button" data-add-item="${path}">+ 항목 추가</button>`;
+}
+
+/* ===================== 페이지 렌더 ===================== */
+function render() {
+  const t = S.trip;
+  $("#page").innerHTML = `
+    <div class="page-icon">✈️</div>
+    <input class="page-title" data-path="title" value="${esc(S.title)}" placeholder="제목 없음" aria-label="페이지 제목">
+    <input class="page-desc" data-path="desc" value="${esc(S.desc)}" placeholder="설명을 입력하세요" aria-label="설명">
+    <hr>
+
+    <h2 class="hd blue" id="snapshot">스냅샷</h2>
+    <div class="cols cols-snap">
+      <div class="callout blue"><span class="ic">📍</span><div class="cbody">
+        <h3>여행 세부 정보</h3><hr>
+        <div class="prop"><b>목적지:</b><input data-path="trip.dest" value="${esc(t.dest)}" placeholder="예: 영국 런던"></div>
+        <div class="prop"><b>일정:</b><input type="date" data-path="trip.start" value="${esc(t.start)}" aria-label="출발일">–<input type="date" data-path="trip.end" value="${esc(t.end)}" aria-label="귀국일"></div>
+        <div class="prop"><b>기간:</b><span class="auto" data-calc="duration"></span><span class="dday" data-calc="dday"></span></div>
+        <div class="prop"><b>목적:</b><input data-path="trip.purpose" value="${esc(t.purpose)}" placeholder="휴가, 출장…"></div>
+        <div class="prop"><b>숙소:</b><input data-path="trip.stay" value="${esc(t.stay)}" placeholder="숙소 이름"></div>
+        <div class="prop"><b>예약 번호:</b><input data-path="trip.ref" value="${esc(t.ref)}" placeholder="HTL-00000"></div>
+        <div class="prop"><b>총예산:</b><span data-calc="budgetTotal"></span><span class="auto" data-calc="spentTotal"></span></div>
+      </div></div>
+
+      <div class="callout yellow"><span class="ic">🌤️</span><div class="cbody">
+        <h3>날씨</h3><hr>
+        <input class="wx-city" data-path="trip.city" value="${esc(t.city)}" placeholder="날씨 도시 (비우면 목적지 사용 · 예: London)" aria-label="날씨 도시">
+        <div id="weather"><div class="wx-msg">목적지를 입력하면 날씨가 표시돼요.</div></div>
+      </div></div>
+
+      <div class="callout green"><span class="ic">🕐</span><div class="cbody">
+        <h3>시간</h3><hr>
+        <div class="clock" id="clock"></div>
+      </div></div>
+    </div>
+
+    <h2 class="hd purple" id="plan">여행 계획</h2>
+    <div class="callout purple"><div class="cbody">
+      <h3>🗓️ 일정</h3>
+      <p class="hint">날짜별로 여행을 계획해 보세요. "날짜별" 보기로 일정을 보드 형태로 확인할 수 있어요.</p>
+      <div class="views">
+        <button type="button" data-view="table" class="${S.view === "table" ? "on" : ""}">▤ 전체 일정</button>
+        <button type="button" data-view="board" class="${S.view === "board" ? "on" : ""}">▦ 날짜별</button>
+      </div>
+      <div id="itinView">${S.view === "board" ? boardHTML() : tableHTML("itinerary")}</div>
+    </div></div>
+    <hr>
+
+    <h2 class="hd yellow" id="budget">여행 예산</h2>
+    <div class="callout green"><div class="cbody">
+      <h3>💸 지출 기록</h3>
+      <p class="hint">모든 지출을 여기에 기록하세요. 각 항목을 예산 범주에 연결하세요.</p>
+      ${tableHTML("expenses")}
+    </div></div>
+    <div class="callout green"><div class="cbody">
+      <h3>📊 예산 계획</h3>
+      <p class="hint">항목별 예산을 세우세요. 지출 기록에 따라 '지출'과 '잔액'이 자동으로 업데이트됩니다.</p>
+      ${tableHTML("budget")}
+    </div></div>
+    <hr>
+
+    <h2 class="hd green" id="packing">여행 준비물 체크리스트</h2>
+    <div class="cols cols-3">
+      ${S.packing.map((g, gi) => `<div class="callout gray"><span class="ic">${esc(g.icon)}</span><div class="cbody">
+        <h3 style="display:flex;align-items:center"><input class="group-title" data-path="packing.${gi}.title" value="${esc(g.title)}" aria-label="그룹 이름"><span class="count" data-calc="pack:${gi}"></span></h3><hr>
+        ${todosHTML(`packing.${gi}.items`, g.items)}
+      </div></div>`).join("")}
+    </div>
+    <hr>
+
+    <h2 class="hd gray" id="pretrip">여행 전 체크리스트</h2>
+    <div class="callout gray"><span class="ic">✅</span><div class="cbody">
+      ${todosHTML("pretrip", S.pretrip)}
+    </div></div>
+    <hr>
+
+    <h2 class="hd gray" id="memo">여행 메모</h2>
+    <div class="callout gray"><span class="ic">📝</span><div class="cbody">
+      <p class="memo-head">여행 중 간단한 메모, 링크, 주소 또는 아이디어를 기록하세요.</p><hr>
+      ${todosHTML("memo", S.memo, true)}
+    </div></div>
+  `;
+  $$("textarea.memo").forEach(grow);
+  refresh();
+  tick();
+  observeToc();
+}
+
+/* ===================== 계산값 갱신 ===================== */
+function refresh() {
+  document.title = S.title || "여행 계획 대시보드";
+  $("#crumb").textContent = "✈️ " + (S.title || "제목 없음");
+
+  const n = tripLen();
+  const set = (sel, txt) => $$(sel).forEach(el => el.textContent = txt);
+  set('[data-calc="duration"]', n ? `${n}일 (${n - 1}박)` : "날짜를 입력하세요");
+
+  let dd = "";
+  if (isDate(S.trip.start)) {
+    const toS = diff(ymd(new Date()), S.trip.start);
+    const toE = isDate(S.trip.end) ? diff(ymd(new Date()), S.trip.end) : toS;
+    dd = toS > 0 ? `D-${toS}` : toS === 0 ? "D-DAY" : toE >= 0 ? `여행 중 · ${1 - toS}일차` : "다녀옴";
+  }
+  set('[data-calc="dday"]', dd);
+
+  const plan = sum(S.budget, "plan");
+  const spent = sum(S.expenses, "amount");
+  set('[data-calc="budgetTotal"]', won(plan));
+  set('[data-calc="spentTotal"]', spent ? `(지출 ${won(spent)} · 잔액 ${won(plan - spent)})` : "");
+
+  // 예산 계획 자동 계산
+  S.budget.forEach((b, i) => {
+    const sp = spentOf(b.cat), left = (Number(b.plan) || 0) - sp;
+    const pct = b.plan ? Math.round(sp / b.plan * 100) : 0;
+    const e1 = $(`[data-calc="budget:spent:${i}"]`), e2 = $(`[data-calc="budget:left:${i}"]`);
+    if (e1) e1.textContent = won(sp);
+    if (e2) { e2.textContent = won(left); e2.classList.toggle("neg", left < 0); e2.title = b.plan ? `${pct}% 사용` : ""; }
+  });
+
+  // 합계
+  $$("[data-sum]").forEach(el => {
+    const [tbl, k] = el.dataset.sum.split(":");
+    let v;
+    if (tbl === "budget" && k === "spent") v = S.budget.reduce((a, b) => a + spentOf(b.cat), 0);
+    else if (tbl === "budget" && k === "left") v = plan - S.budget.reduce((a, b) => a + spentOf(b.cat), 0);
+    else v = sum(S[tbl], k);
+    el.textContent = won(v);
+    el.classList.toggle("neg", v < 0);
+  });
+
+  S.packing.forEach((g, i) => set(`[data-calc="pack:${i}"]`, `${g.items.filter(x => x.done).length}/${g.items.length}`));
+}
+
+/* ===================== 이벤트 ===================== */
+const rerender = () => { const y = scrollY; render(); scrollTo(0, y); };
+function grow(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }
+
+document.addEventListener("input", e => {
+  const t = e.target, d = t.dataset;
+  const val = t.type === "checkbox" ? t.checked : t.classList.contains("num") ? parseNum(t.value) : t.value;
+  if (d.path) setPath(d.path, val);
+  else if (d.tbl) S[d.tbl][+d.row][d.k] = val;
+  else if (d.list) { getPath(d.list)[+d.row][d.k] = val; if (d.k === "done") t.closest(".todo").classList.toggle("done", val); }
+  else return;
+  if (t.classList.contains("pill")) {
+    const o = t.selectedOptions[0];
+    t.style.setProperty("--tag", `var(--tag-${(o && o.dataset.c) || "gray"})`);
+    t.classList.toggle("empty", !t.value);
+  }
+  if (t.tagName === "TEXTAREA") grow(t);
+  save(); refresh();
+});
+
+document.addEventListener("focusin", e => {
+  const t = e.target;
+  if (t.dataset.tbl === "budget" && t.dataset.k === "cat") t.dataset.old = t.value;
+});
+
+document.addEventListener("change", e => {
+  const t = e.target, d = t.dataset;
+  if (t.classList.contains("num")) { const n = parseNum(t.value); t.value = n ? num(n) : ""; }
+  if (d.path === "trip.start" || d.path === "trip.end") rerender();
+  if (d.path === "trip.dest" || d.path === "trip.city") loadWeather();
+  // 예산 카테고리 이름이 바뀌면 연결된 일정·지출도 함께 변경
+  if (d.tbl === "budget" && d.k === "cat") {
+    const old = d.old, now = t.value;
+    if (old && old !== now) {
+      S.expenses.forEach(x => { if (x.cat === old) x.cat = now; });
+      S.itinerary.forEach(x => { if (x.budget === old) x.budget = now; });
+    }
+    save(); rerender();
+  }
+  if (d.tbl === "itinerary" && S.view === "board") rerender();
+});
+
+document.addEventListener("keydown", e => {
+  const t = e.target;
+  if (e.key !== "Enter" || e.isComposing) return;
+  if (t.matches(".todo input[type=text]")) {
+    e.preventDefault();
+    const list = getPath(t.dataset.list), i = +t.dataset.row;
+    list.splice(i + 1, 0, { text: "" }); save(); rerender();
+    const nx = $(`[data-list="${t.dataset.list}"][data-row="${i + 1}"][data-k="text"]`); if (nx) nx.focus({ preventScroll: true });
+  } else if (t.matches(".db input, .page-title, .page-desc, .prop input, .wx-city, .group-title")) {
+    t.blur();
+  }
+  if (e.target.matches(".card")) e.target.click();
+});
+
+document.addEventListener("click", e => {
+  const el = e.target;
+  const view = el.closest("[data-view]");
+  if (view) { S.view = view.dataset.view; save(); return rerender(); }
+
+  const add = el.closest("[data-add]");
+  if (add) {
+    const tbl = add.dataset.add, row = NEW_ROW[tbl]();
+    if (add.dataset.presetDay !== undefined && add.dataset.presetDay) row.day = add.dataset.presetDay;
+    if (add.dataset.presetDay !== undefined) S.view = "table";
+    S[tbl].push(row); save(); rerender();
+    focusRow(tbl, S[tbl].length - 1);
+    return;
+  }
+  const del = el.closest("[data-del]");
+  if (del) {
+    const tbl = del.dataset.del, i = +del.dataset.row;
+    const r = S[tbl][i];
+    const filled = Object.entries(r).some(([k, v]) => v && !["status", "priority"].includes(k));
+    if (filled && !confirm("이 행을 삭제할까요?")) return;
+    if (tbl === "budget" && r.cat) {
+      S.expenses.forEach(x => { if (x.cat === r.cat) x.cat = ""; });
+      S.itinerary.forEach(x => { if (x.budget === r.cat) x.budget = ""; });
+    }
+    S[tbl].splice(i, 1); save(); return rerender();
+  }
+  const addItem = el.closest("[data-add-item]");
+  if (addItem) {
+    const list = getPath(addItem.dataset.addItem); list.push({ text: "" }); save(); rerender();
+    const nx = $(`[data-list="${addItem.dataset.addItem}"][data-row="${list.length - 1}"][data-k="text"]`); if (nx) nx.focus({ preventScroll: true });
+    return;
+  }
+  const delItem = el.closest("[data-del-item]");
+  if (delItem) { getPath(delItem.dataset.delItem).splice(+delItem.dataset.row, 1); save(); return rerender(); }
+
+  const card = el.closest("[data-open]");
+  if (card) { S.view = "table"; save(); rerender(); focusRow("itinerary", +card.dataset.open); return; }
+
+  const map = el.closest("[data-map]");
+  if (map) {
+    e.preventDefault();
+    const [tbl, i] = map.dataset.map.split(":"); const q = S[tbl][+i].place;
+    if (q) window.open(mapUrl(q), "_blank", "noopener");
+  }
+});
+
+function focusRow(tbl, i) {
+  const tr = $(`[data-rowid="${tbl}:${i}"]`); if (!tr) return;
+  tr.scrollIntoView({ block: "center" });
+  const inp = tr.querySelector(".t-title input"); if (inp) inp.focus({ preventScroll: true });
+}
+
+/* ===================== 날씨 (Open-Meteo, 키 불필요) ===================== */
+const WMO = {
+  0: ["☀️", "맑음"], 1: ["🌤️", "대체로 맑음"], 2: ["⛅", "구름 조금"], 3: ["☁️", "흐림"], 45: ["🌫️", "안개"], 48: ["🌫️", "안개"],
+  51: ["🌦️", "이슬비"], 53: ["🌦️", "이슬비"], 55: ["🌦️", "이슬비"], 56: ["🌧️", "어는 이슬비"], 57: ["🌧️", "어는 이슬비"],
+  61: ["🌧️", "비"], 63: ["🌧️", "비"], 65: ["🌧️", "강한 비"], 66: ["🌧️", "어는 비"], 67: ["🌧️", "어는 비"],
+  71: ["🌨️", "눈"], 73: ["🌨️", "눈"], 75: ["❄️", "많은 눈"], 77: ["🌨️", "싸락눈"],
+  80: ["🌦️", "소나기"], 81: ["🌦️", "소나기"], 82: ["⛈️", "강한 소나기"], 85: ["🌨️", "눈 소나기"], 86: ["🌨️", "눈 소나기"],
+  95: ["⛈️", "뇌우"], 96: ["⛈️", "뇌우"], 99: ["⛈️", "뇌우"],
+};
+let LOC = null, WX = null, wxReq = 0;
+async function loadWeather() {
+  const q = (S.trip.city || S.trip.dest || "").trim();
+  const box = () => $("#weather");
+  if (!q) { LOC = WX = null; if (box()) box().innerHTML = `<div class="wx-msg">목적지를 입력하면 날씨가 표시돼요.</div>`; tick(); return; }
+  const id = ++wxReq;
+  if (box()) box().innerHTML = `<div class="wx-msg">불러오는 중…</div>`;
+  try {
+    const tries = [...new Set([q, ...q.split(/[\s,]+/).reverse()])].filter(Boolean);
+    let loc = null;
+    for (const name of tries) {
+      const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1&language=ko&format=json`).then(r => r.json());
+      if (r.results && r.results.length) { loc = r.results[0]; break; }
+    }
+    if (id !== wxReq) return;
+    if (!loc) throw new Error("notfound");
+    const f = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&current=temperature_2m,weather_code,apparent_temperature&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=5`).then(r => r.json());
+    if (id !== wxReq) return;
+    LOC = { name: loc.name, country: loc.country || "", tz: f.timezone || loc.timezone };
+    WX = f;
+    drawWeather();
+  } catch (err) {
+    if (id !== wxReq) return;
+    LOC = WX = null;
+    if (box()) box().innerHTML = `<div class="wx-msg">${err.message === "notfound" ? "도시를 찾지 못했어요. 위 칸에 영문 도시명(예: London)을 적어보세요." : "날씨를 불러오지 못했어요. (인터넷 연결 확인)"}</div>`;
+  }
+  tick();
+}
+function drawWeather() {
+  const box = $("#weather"); if (!box || !WX) return;
+  const c = WX.current, [em, desc] = WMO[c.weather_code] || ["🌡️", ""];
+  const days = WX.daily.time.map((t, i) => {
+    const d = toD(t), [e] = WMO[WX.daily.weather_code[i]] || ["🌡️"];
+    return `<div><span>${i === 0 ? "오늘" : WK[d.getDay()]}</span><span class="em">${e}</span><span class="hi">${Math.round(WX.daily.temperature_2m_max[i])}°</span> <span class="lo">${Math.round(WX.daily.temperature_2m_min[i])}°</span></div>`;
+  }).join("");
+  box.innerHTML = `<div class="wx-now"><span class="em">${em}</span><div><div class="t">${Math.round(c.temperature_2m)}°C</div>
+    <div class="d">${esc(LOC.name)}${LOC.country ? ", " + esc(LOC.country) : ""} · ${desc} · 체감 ${Math.round(c.apparent_temperature)}°</div></div></div>
+    <div class="wx-days">${days}</div>`;
+}
+
+/* ===================== 시간 ===================== */
+function tzTime(tz) { return new Date().toLocaleTimeString("ko-KR", { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false }); }
+function tzDate(tz) { return new Date().toLocaleDateString("ko-KR", { timeZone: tz, month: "long", day: "numeric", weekday: "short" }); }
+function tzOffsetHours(tz) {
+  const now = new Date();
+  const a = new Date(now.toLocaleString("en-US", { timeZone: tz }));
+  const b = new Date(now.toLocaleString("en-US", { timeZone: "Asia/Seoul" }));
+  return Math.round((a - b) / 360000) / 10;
+}
+function tick() {
+  const el = $("#clock"); if (!el) return;
+  const home = "Asia/Seoul";
+  if (LOC && LOC.tz && LOC.tz !== home) {
+    const off = tzOffsetHours(LOC.tz);
+    el.innerHTML = `<div class="big">${tzTime(LOC.tz)}</div><div class="lab">${esc(LOC.name)} · ${tzDate(LOC.tz)}</div>
+      <div class="row"><span>🇰🇷 한국</span><span>${tzTime(home)}</span></div>
+      <div class="row"><span>시차</span><span>${off === 0 ? "없음" : `한국보다 ${Math.abs(off)}시간 ${off < 0 ? "느림" : "빠름"}`}</span></div>`;
+  } else {
+    el.innerHTML = `<div class="big">${tzTime(home)}</div><div class="lab">🇰🇷 한국 · ${tzDate(home)}</div>
+      <div class="row"><span>현지 시간</span><span class="auto">${LOC ? "한국과 같음" : "목적지 입력 시 표시"}</span></div>`;
+  }
+}
+setInterval(tick, 15000);
+
+/* ===================== 메뉴: 내보내기 / 불러오기 / 테마 / 초기화 ===================== */
+$("#exportBtn").addEventListener("click", () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: "application/json" }));
+  a.download = `travel-${S.trip.dest || "plan"}-${S.trip.start || ymd(new Date())}.json`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+$("#importInput").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    if (typeof data !== "object" || !data.trip) throw 0;
+    if (confirm("지금 내용을 불러온 파일로 바꿀까요?")) { S = Object.assign(blank(), data); save(); render(); loadWeather(); }
+  } catch { alert("여행 대시보드 파일이 아니에요."); }
+  e.target.value = "";
+});
+$("#resetBtn").addEventListener("click", () => {
+  if (!confirm("모든 내용을 지우고 새 여행으로 시작할까요? (먼저 내보내기로 백업을 권장해요)")) return;
+  S = blank(); save(); render(); loadWeather(); scrollTo(0, 0);
+});
+document.addEventListener("click", e => { const m = $(".menu"); if (m.open && !m.contains(e.target)) m.open = false; });
+
+/* 목차 강조 */
+let io;
+function observeToc() {
+  if (io) io.disconnect();
+  io = new IntersectionObserver(es => es.forEach(en => {
+    if (en.isIntersecting) $$("#toc a").forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + en.target.id));
+  }), { rootMargin: "-20% 0px -70% 0px" });
+  ["snapshot", "plan", "budget", "packing", "pretrip", "memo"].forEach(id => { const el = document.getElementById(id); if (el) io.observe(el); });
+}
+
+render();
+loadWeather();
+</script>
+</body>
+</html>
