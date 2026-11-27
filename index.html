@@ -235,7 +235,6 @@
     <summary aria-label="메뉴">•••</summary>
     <div class="pop">
       <button type="button" id="shareBtn">🔗 공유 링크 복사</button>
-      <button type="button" id="newTripBtn">＋ 새 여행 만들기</button>
       <hr>
       <button type="button" id="exportBtn">⬇ 내보내기 (파일 저장)</button>
       <label>⬆ 불러오기<input type="file" id="importInput" accept=".json,application/json" hidden></label>
@@ -346,19 +345,16 @@ const normalize = d => {
   return s;
 };
 
-// 여행 코드 정하기: 주소 → 이 브라우저에서 마지막으로 연 여행 → 새로 만들기
-const params = new URLSearchParams(location.search);
-let TRIP = params.get("trip");
-let isNewTrip = false;
-if (!TRIP || TRIP.length < 20) TRIP = lsGet(LAST_TRIP);
-if (!TRIP) { TRIP = randomId(); isNewTrip = true; }
-lsSet(LAST_TRIP, TRIP);
-if (params.get("trip") !== TRIP) { params.set("trip", TRIP); history.replaceState(null, "", "?" + params + location.hash); }
+// 사이트 주소로 들어온 모든 사람이 같은 여행을 봅니다 (주소에 ?trip=코드 가 있으면 그 여행)
+const MAIN_TRIP = "main-trip-Qm7vK2xR9pLw4Nd8";
+const tripParam = new URLSearchParams(location.search).get("trip");
+const TRIP = tripParam && tripParam.length >= 20 ? tripParam : MAIN_TRIP;
 const TRIP_KEY = KEY + ":" + TRIP;
-const shareUrl = () => location.origin + location.pathname + "?trip=" + TRIP;
+const shareUrl = () => location.origin + location.pathname + (TRIP === MAIN_TRIP ? "" : "?trip=" + TRIP);
 
-// 처음 만드는 여행이면 예전에 이 브라우저에 입력해 둔 내용을 이어서 씁니다
-let S = normalize(readLocal(TRIP_KEY) || (isNewTrip && readLocal(KEY)) || {});
+// 이 브라우저에 예전에 입력해 둔 내용이 있으면 처음 화면에 보여 줍니다 (서버 내용을 받으면 서버 내용으로 바뀜)
+const lastTrip = lsGet(LAST_TRIP);
+let S = normalize(readLocal(TRIP_KEY) || (lastTrip && readLocal(KEY + ":" + lastTrip)) || readLocal(KEY) || {});
 
 // 표/보드 보기 설정은 사람마다 다를 수 있어서 공유하지 않습니다
 const shared = () => { const { view, ...rest } = S; return JSON.stringify(rest); };
@@ -872,10 +868,6 @@ $("#shareBtn").addEventListener("click", async () => {
   $(".menu").open = false;
   try { await navigator.clipboard.writeText(shareUrl()); alert("공유 링크를 복사했어요.\n함께 여행 가는 분들께 보내 주세요."); }
   catch { prompt("아래 링크를 복사해서 함께 여행 가는 분들께 보내 주세요.", shareUrl()); }
-});
-$("#newTripBtn").addEventListener("click", () => {
-  if (!confirm("새 여행을 만들까요?\n지금 여행은 그대로 남아 있고, 지금 주소로 다시 열 수 있어요.")) return;
-  location.href = location.pathname + "?trip=" + randomId();
 });
 $("#exportBtn").addEventListener("click", () => {
   const a = document.createElement("a");
