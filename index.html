@@ -2,7 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 휴대폰에서도 PC와 같은 화면을 축소해서 한눈에 보여 줍니다 (두 손가락으로 확대 가능) -->
+<meta name="viewport" content="width=1024, viewport-fit=cover">
 <title>여행 계획 대시보드</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
@@ -110,7 +111,7 @@
   .wx-now .em { font-size: 40px; line-height: 1; }
   .wx-now .t { font-size: 30px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
   .wx-now .d { font-size: 13px; color: var(--text-2); }
-  .wx-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 4px; text-align: center; font-size: 12px; }
+  .wx-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 4px; text-align: center; font-size: 12px; }
   .wx-days span { display: block; }
   .wx-days .hi, .wx-days .lo { display: inline; }
   .wx-days .na { opacity: .6; }
@@ -130,7 +131,8 @@
   .views button { background: none; border: 0; padding: 6px 8px 7px; font-size: 14px; color: var(--text-2); border-bottom: 2px solid transparent; margin-bottom: -1px; }
   .views button.on { color: var(--text); border-bottom-color: var(--text); font-weight: 600; }
   .db { overflow-x: auto; background: var(--bg); border-radius: 4px; }
-  .db table { border-collapse: collapse; width: max-content; min-width: 100%; font-size: 14px; }
+  .db table { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 14px; }
+  .db th, .db td { overflow: hidden; text-overflow: ellipsis; }
   .db th {
     text-align: left; font-weight: 500; color: var(--text-2); font-size: 13px; padding: 7px 8px; white-space: nowrap;
     border-bottom: 1px solid var(--line); border-right: 1px solid var(--line);
@@ -155,6 +157,7 @@
   .add:hover { background: var(--hover); color: var(--text); }
   .calc td { border-bottom: 0; color: var(--text-2); font-size: 12px; text-align: right; padding: 6px 8px; height: auto; white-space: nowrap; }
   .calc td b { color: var(--text); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .db .calc td { white-space: normal; overflow: visible; }
   .calc td:first-child { text-align: left; }
   .maplink { color: var(--text-2); text-decoration: none; font-size: 12px; padding: 0 6px; opacity: 0; }
   tr:hover .maplink { opacity: .8; }
@@ -199,8 +202,8 @@
   .itin-day .dsum { margin-left: auto; color: var(--text-2); font-size: 13px; font-variant-numeric: tabular-nums; }
   .itab { overflow-x: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
   .irow {
-    display: grid; min-width: 760px;
-    grid-template-columns: 24px 52px 116px 150px minmax(200px, 1.5fr) minmax(170px, 1fr) 30px;
+    display: grid;
+    grid-template-columns: 24px 52px 116px 150px minmax(0, 1.5fr) minmax(0, 1fr) 30px;
   }
   .irow > div { display: flex; align-items: center; justify-content: center; border-top: 1px solid var(--line); border-left: 1px solid var(--line); min-width: 0; }
   .irow > div:first-child, .irow > div:last-child { border-left: 0; }
@@ -289,8 +292,6 @@ const TYPE_OPTS = [
   { v: "🛍️ 쇼핑", c: "red" }, { v: "😴 휴식", c: "gray" },
 ];
 const ITIN_STATUS = [{ v: "계획 중", c: "gray" }, { v: "진행 중", c: "blue" }, { v: "완료", c: "green" }, { v: "건너뛰기", c: "red" }];
-const EXP_STATUS  = [{ v: "예정", c: "gray" }, { v: "예약됨", c: "yellow" }, { v: "결제됨", c: "green" }, { v: "환불됨", c: "red" }];
-const PAY_OPTS    = [{ v: "💳 카드", c: "blue" }, { v: "💵 현금", c: "green" }, { v: "📱 디지털", c: "purple" }, { v: "🔄 선불", c: "orange" }];
 const PRIORITY    = [{ v: "필수", c: "red" }, { v: "있으면 좋음", c: "yellow" }, { v: "선택", c: "gray" }];
 const DAY_COLORS  = ["blue", "green", "orange", "purple", "pink", "yellow", "red", "brown"];
 
@@ -312,11 +313,8 @@ const COLS = {
     { k: "title",   label: "경비",      type: "title",  w: 200, ph: "새 경비" },
     { k: "amount",  label: "금액",      type: "money",  w: 120, sum: true },
     { k: "date",    label: "날짜",      type: "date",   w: 150 },
-    { k: "pay",     label: "지급",      type: "select", w: 120, opts: PAY_OPTS },
-    { k: "status",  label: "상태",      type: "select", w: 110, opts: EXP_STATUS },
     { k: "cat",     label: "예산 범주", type: "budgetcat", w: 130 },
-    { k: "receipt", label: "영수증",    type: "check",  w: 70 },
-    { k: "note",    label: "비고",      type: "text",   w: 220 },
+    { k: "note",    label: "비고",      type: "text",   w: 260 },
   ],
   budget: [
     { k: "icon",     label: "아이콘",    type: "icon",   w: 64 },
@@ -329,7 +327,7 @@ const COLS = {
   ],
 };
 const TYPE_ICON = { title: "Aa", text: "≡", place: "📍", select: "◉", day: "◉", budgetcat: "↗", check: "☑", money: "#", date: "▦", time: "◷", icon: "☺", calc: "Σ" };
-const NEW_ROW = { itinerary: () => ({}), expenses: () => ({ status: "예정" }), budget: () => ({ priority: "선택" }) };
+const NEW_ROW = { itinerary: () => ({}), expenses: () => ({}), budget: () => ({ priority: "선택" }) };
 
 /* =====================================================================
    기본 데이터 (새 여행 시작 시)
@@ -468,8 +466,11 @@ function cellHTML(tbl, col, r, i) {
 function tableHTML(tbl) {
   const cols = COLS[tbl], rows = S[tbl];
   const span = cols.length + 1;
+  // 칸 너비를 비율로 바꿔서 표가 화면 폭 안에 모두 들어가게 합니다
+  const total = cols.reduce((a, c) => a + c.w, 0) + 30;
+  const pct = w => (w / total * 100).toFixed(2) + "%";
   return `<div class="db"><table>
-    <thead><tr>${cols.map((c, ci) => `<th class="${c.type === "title" && ci === 0 ? "sticky" : ""}" style="width:${c.w}px;min-width:${c.w}px"><span class="ti">${TYPE_ICON[c.type]}</span>${c.label}</th>`).join("")}<th class="x"></th></tr></thead>
+    <thead><tr>${cols.map((c, ci) => `<th class="${c.type === "title" && ci === 0 ? "sticky" : ""}" style="width:${pct(c.w)}"><span class="ti">${TYPE_ICON[c.type]}</span>${c.label}</th>`).join("")}<th class="x" style="width:${pct(30)}"></th></tr></thead>
     <tbody>
       ${rows.map((r, i) => `<tr data-rowid="${tbl}:${i}">${cols.map((c, ci) => `<td class="t-${c.type} ${c.type === "title" && ci === 0 ? "sticky" : ""}">${cellHTML(tbl, c, r, i)}</td>`).join("")}
         <td class="x"><button class="del" type="button" data-del="${tbl}" data-row="${i}" title="삭제" aria-label="행 삭제">×</button></td></tr>`).join("")}
@@ -495,6 +496,16 @@ function costTotals(rows) {
 const fmtTotals = t => ["₩", "¥", "$", "€"].filter(c => t[c]).map(c => c + t[c].toLocaleString("ko-KR")).join(" + ");
 
 // 시간 칸에서 오전/오후를 알아냅니다 (알 수 없으면 null)
+// 시간 칸 정리: 1030 → 10:30, 1030-1200 → 10:30 ~ 12:00, - 06:45 → ~ 06:45
+function fmtTime(s) {
+  let out = String(s || "");
+  out = out.replace(/(^|[^\d:])(\d{1,2})[:.]?(\d{2})(?![\d:])/g, (m, pre, h, mm) =>
+    (+h <= 24 && +mm < 60) ? pre + h.padStart(2, "0") + ":" + mm : m);
+  out = out.replace(/(\d{2}:\d{2})[ \t]*(?:[-~〜–—]|[ \t])[ \t]*(\d{2}:\d{2})/g, "$1 ~ $2");
+  out = out.replace(/^[ \t]*[-~〜–—][ \t]*(\d{2}:\d{2})/, "~ $1");
+  return out.trim();
+}
+
 function ampmOf(s) {
   s = String(s || "");
   if (/오후|pm/i.test(s)) return "오후";
@@ -510,7 +521,7 @@ function irowHTML(r, i, ap, cont) {
   return `<div class="irow ${cont ? "cont" : ""}" data-i="${i}" data-rowid="itinerary:${i}">
     <div class="drag" title="끌어서 옮기기">⋮⋮</div>
     <div class="c-ampm">${ap || ""}</div>
-    <div>${cellTA(i, "time", r.time, "00:00")}</div>
+    <div>${cellTA(i, "time", r.time, "00:00 ~ 00:00")}</div>
     <div class="c-place">${cellTA(i, "place", r.place, "장소")}<a class="maplink" href="#" data-map="itinerary:${i}" title="지도에서 보기">↗</a></div>
     <div>${cellTA(i, "detail", r.detail, "세부 내용")}</div>
     <div class="c-cost">${cellTA(i, "cost", r.cost, "예: 공항버스 : 17,000원")}</div>
@@ -739,7 +750,11 @@ document.addEventListener("change", e => {
   if (t.classList.contains("num")) { const n = parseNum(t.value); t.value = n ? num(n) : ""; }
   if (d.path === "trip.start" || d.path === "trip.end") rerender();
   if (d.path === "trip.dest") loadWeather();
-  if (d.tbl === "itinerary" && d.k === "time") rerender();   // 오전/오후 구분 다시 계산
+  if (d.tbl === "itinerary" && d.k === "time") {   // 시간 형식 정리 후 오전/오후 구분 다시 계산
+    const v = fmtTime(t.value);
+    if (v !== S.itinerary[+d.row].time) { S.itinerary[+d.row].time = v; save(); }
+    rerender();
+  }
   // 예산 카테고리 이름이 바뀌면 연결된 일정·지출도 함께 변경
   if (d.tbl === "budget" && d.k === "cat") {
     const old = d.old, now = t.value;
@@ -749,6 +764,22 @@ document.addEventListener("change", e => {
     }
     save(); rerender();
   }
+});
+
+// 일정 표: PC에서는 Enter = 다음 칸, Shift + Enter = 줄 바꿈 (휴대폰은 엔터 = 줄 바꿈)
+// 한글 입력 중에도 정확히 동작하도록 줄 바꿈이 들어가기 직전(beforeinput)에 처리합니다
+const isTouch = matchMedia("(pointer: coarse)").matches;
+let shiftDown = false;
+document.addEventListener("keydown", e => { if (e.key === "Enter") shiftDown = e.shiftKey; }, true);
+document.addEventListener("beforeinput", e => {
+  const t = e.target;
+  if (isTouch || shiftDown || !t.matches(".irow textarea")) return;
+  if (e.inputType !== "insertLineBreak" && e.inputType !== "insertParagraph") return;
+  e.preventDefault();
+  const all = $$(".irow textarea"), nx = all[all.indexOf(t) + 1];
+  const target = nx && { row: nx.dataset.row, k: nx.dataset.k };
+  t.blur();   // 칸을 벗어나며 시간 정리 등이 적용됨 (화면이 다시 그려질 수 있음)
+  if (target) { const el = $(`.irow textarea[data-row="${target.row}"][data-k="${target.k}"]`); if (el) el.focus(); }
 });
 
 document.addEventListener("keydown", e => {
