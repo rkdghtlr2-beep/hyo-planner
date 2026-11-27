@@ -215,6 +215,8 @@
   .drag { cursor: grab; color: var(--text-2); font-size: 12px; letter-spacing: -2px; opacity: .45; user-select: none; touch-action: none; }
   .irow:hover .drag { opacity: 1; }
   .drag-ghost { opacity: .4; background: var(--focus); }
+  .irow .del { opacity: .55; }
+  .irow .del:hover { opacity: 1; }
   .ibody { min-height: 8px; }
   .ibody:empty { min-height: 40px; }
   .ibody:empty::after { content: "일정이 없어요. 아래 '+ 일정 추가'를 누르거나 다른 날짜의 일정을 끌어다 놓으세요."; display: block; padding: 10px; border-top: 1px solid var(--line); color: var(--text-2); font-size: 13px; text-align: center; }
