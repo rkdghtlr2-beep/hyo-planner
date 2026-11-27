@@ -58,6 +58,14 @@
   }
   .menu .pop button, .menu .pop label { text-align: left; background: none; border: 0; padding: 7px 10px; border-radius: 4px; font-size: 14px; cursor: pointer; }
   .menu .pop button:hover, .menu .pop label:hover { background: var(--hover); }
+  .menu .pop hr { margin: 4px 6px; }
+
+  /* 저장 상태 표시 */
+  .sync { flex: none; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2); white-space: nowrap; }
+  .sync::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--fg-gray); flex: none; }
+  .sync[data-state=saved]::before { background: var(--fg-green); }
+  .sync[data-state=saving]::before { background: var(--fg-yellow); }
+  .sync[data-state=offline]::before, .sync[data-state=error]::before { background: var(--fg-red); }
 
   /* ===================== 페이지 ===================== */
   .page { max-width: 1160px; margin: 0 auto; padding: 40px clamp(16px, 5vw, 64px) 120px; }
@@ -203,12 +211,13 @@
     .page { padding-top: 24px; }
     .page-icon { font-size: 48px; }
     .crumb { display: none; }
+    .sync { font-size: 0; gap: 0; }
     .callout { padding: 14px 12px; }
     .callout > .ic { display: none; }
     .del, .maplink { opacity: .5; }
   }
   @media print {
-    .topbar, .add, .del, .views, .addrow { display: none !important; }
+    .topbar, .add, .del, .views, .addrow, .sync { display: none !important; }
     .db { overflow: visible; }
   }
 </style>
@@ -221,12 +230,16 @@
     <a href="#snapshot">스냅샷</a><a href="#plan">여행 계획</a><a href="#budget">여행 예산</a>
     <a href="#packing">준비물</a><a href="#pretrip">여행 전 체크</a><a href="#memo">메모</a>
   </nav>
+  <span class="sync" id="sync" data-state="connecting"></span>
   <details class="menu">
     <summary aria-label="메뉴">•••</summary>
     <div class="pop">
+      <button type="button" id="shareBtn">🔗 공유 링크 복사</button>
+      <button type="button" id="newTripBtn">＋ 새 여행 만들기</button>
+      <hr>
       <button type="button" id="exportBtn">⬇ 내보내기 (파일 저장)</button>
       <label>⬆ 불러오기<input type="file" id="importInput" accept=".json,application/json" hidden></label>
-      <button type="button" id="resetBtn">↺ 새 여행으로 초기화</button>
+      <button type="button" id="resetBtn">↺ 내용 모두 지우기</button>
     </div>
   </details>
 </header>
@@ -314,12 +327,47 @@ const blank = () => ({
   memo: [{ text: "" }, { text: "" }, { text: "" }],
 });
 
-/* ===================== 저장 ===================== */
+/* ===================== 저장 (내 브라우저 + 파이어베이스 공유) =====================
+   - 주소의 ?trip=여행코드 로 여행을 구분합니다. 같은 링크를 연 사람끼리 같은 내용을 봅니다.
+   - 내 브라우저에도 사본을 저장해 두어 화면이 빨리 뜨고, 인터넷이 끊겨도 볼 수 있습니다.
+   ===================================================================== */
 const KEY = "hyo-planner:v3";
-let S = (() => { try { const r = localStorage.getItem(KEY); if (r) return Object.assign(blank(), JSON.parse(r)); } catch {} return blank(); })();
-if (!Array.isArray(S.memo)) S.memo = [{ text: String(S.memo || "") }];
-let saveTimer;
-const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }, 200); };
+const LAST_TRIP = "hyo-planner:lastTrip";
+const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const readLocal = k => { try { const r = lsGet(k); if (r) return JSON.parse(r); } catch {} return null; };
+const randomId = (n = 24) => {
+  const a = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+  return [...crypto.getRandomValues(new Uint8Array(n))].map(x => a[x % a.length]).join("");
+};
+const normalize = d => {
+  const s = Object.assign(blank(), d);
+  if (!Array.isArray(s.memo)) s.memo = [{ text: String(s.memo || "") }];
+  return s;
+};
+
+// 여행 코드 정하기: 주소 → 이 브라우저에서 마지막으로 연 여행 → 새로 만들기
+const params = new URLSearchParams(location.search);
+let TRIP = params.get("trip");
+let isNewTrip = false;
+if (!TRIP || TRIP.length < 20) TRIP = lsGet(LAST_TRIP);
+if (!TRIP) { TRIP = randomId(); isNewTrip = true; }
+lsSet(LAST_TRIP, TRIP);
+if (params.get("trip") !== TRIP) { params.set("trip", TRIP); history.replaceState(null, "", "?" + params + location.hash); }
+const TRIP_KEY = KEY + ":" + TRIP;
+const shareUrl = () => location.origin + location.pathname + "?trip=" + TRIP;
+
+// 처음 만드는 여행이면 예전에 이 브라우저에 입력해 둔 내용을 이어서 씁니다
+let S = normalize(readLocal(TRIP_KEY) || (isNewTrip && readLocal(KEY)) || {});
+
+// 표/보드 보기 설정은 사람마다 다를 수 있어서 공유하지 않습니다
+const shared = () => { const { view, ...rest } = S; return JSON.stringify(rest); };
+
+let saveTimer, pushTimer;
+const save = () => {
+  clearTimeout(saveTimer); saveTimer = setTimeout(() => lsSet(TRIP_KEY, JSON.stringify(S)), 200);
+  clearTimeout(pushTimer); pushTimer = setTimeout(push, 700);
+};
 
 /* ===================== 유틸 ===================== */
 const $ = s => document.querySelector(s);
@@ -750,7 +798,85 @@ function tick() {
 }
 setInterval(tick, 15000);
 
-/* ===================== 메뉴: 내보내기 / 불러오기 / 테마 / 초기화 ===================== */
+/* ===================== 파이어베이스 실시간 공유 ===================== */
+const FB_CONFIG = {
+  apiKey: "AIzaSyDE67haQYFGEoUKLWeVLyH9WNNV_q2GIOo",
+  authDomain: "hyo-planner-60b05.firebaseapp.com",
+  projectId: "hyo-planner-60b05",
+  storageBucket: "hyo-planner-60b05.firebasestorage.app",
+  messagingSenderId: "291198386142",
+  appId: "1:291198386142:web:6745000f739abbd90b674f",
+};
+const FB_SDK = "https://www.gstatic.com/firebasejs/12.6.0/";
+const CLIENT = randomId(8);
+let fs = null, docRef = null, lastSynced = null, pendingRemote = null;
+
+const SYNC_LABEL = {
+  connecting: "연결 중…", saving: "저장 중…", saved: "저장됨",
+  offline: "오프라인 · 이 기기에만 저장", error: "연결 오류 · 이 기기에만 저장",
+};
+function setSync(state) {
+  const el = $("#sync"); if (!el) return;
+  el.dataset.state = state; el.textContent = SYNC_LABEL[state]; el.title = SYNC_LABEL[state];
+}
+
+// 내 변경 내용을 파이어베이스로 보내기
+async function push() {
+  if (!fs) return;                       // 서버 내용을 처음 받기 전에는 보내지 않음 (덮어쓰기 방지)
+  const json = shared();
+  if (json === lastSynced) return;
+  lastSynced = json;
+  try { await fs.setDoc(docRef, { json, by: CLIENT, updatedAt: fs.serverTimestamp() }); }
+  catch (e) { console.error(e); lastSynced = null; setSync("error"); }
+}
+
+const isEditing = () => {
+  const a = document.activeElement;
+  return a && $("#page").contains(a) && a.matches("input:not([type=checkbox]), textarea, select");
+};
+
+// 다른 사람이 바꾼 내용을 화면에 반영하기 (입력 중이면 입력을 마친 뒤 반영)
+function applyRemote(json) {
+  if (json === shared()) { lastSynced = json; pendingRemote = null; return; }
+  if (isEditing()) { pendingRemote = json; return; }
+  pendingRemote = null;
+  const place = S.trip.dest + "|" + S.trip.city;
+  S = normalize({ ...JSON.parse(json), view: S.view });
+  lastSynced = json;
+  lsSet(TRIP_KEY, JSON.stringify(S));
+  rerender();
+  if (S.trip.dest + "|" + S.trip.city !== place) loadWeather();
+}
+document.addEventListener("focusout", () => setTimeout(() => { if (pendingRemote && !isEditing()) applyRemote(pendingRemote); }, 0));
+
+async function initSync() {
+  setSync("connecting");
+  try {
+    const [{ initializeApp }, f] = await Promise.all([import(FB_SDK + "firebase-app.js"), import(FB_SDK + "firebase-firestore.js")]);
+    docRef = f.doc(f.getFirestore(initializeApp(FB_CONFIG)), "trips", TRIP);
+    f.onSnapshot(docRef, { includeMetadataChanges: true }, snap => {
+      const m = snap.metadata;
+      if (!snap.exists()) {
+        if (m.fromCache) return setSync("offline");   // 서버 확인 전에는 새로 만들지 않음
+        fs = f; lastSynced = null; return push();        // 처음 여는 여행: 지금 내용으로 생성
+      }
+      fs = f;
+      setSync(m.hasPendingWrites ? "saving" : m.fromCache ? "offline" : "saved");
+      applyRemote(snap.data().json);
+    }, err => { console.error(err); setSync("error"); });
+  } catch (e) { console.error(e); setSync("error"); }
+}
+
+/* ===================== 메뉴: 공유 / 내보내기 / 불러오기 / 초기화 ===================== */
+$("#shareBtn").addEventListener("click", async () => {
+  $(".menu").open = false;
+  try { await navigator.clipboard.writeText(shareUrl()); alert("공유 링크를 복사했어요.\n함께 여행 가는 분들께 보내 주세요."); }
+  catch { prompt("아래 링크를 복사해서 함께 여행 가는 분들께 보내 주세요.", shareUrl()); }
+});
+$("#newTripBtn").addEventListener("click", () => {
+  if (!confirm("새 여행을 만들까요?\n지금 여행은 그대로 남아 있고, 지금 주소로 다시 열 수 있어요.")) return;
+  location.href = location.pathname + "?trip=" + randomId();
+});
 $("#exportBtn").addEventListener("click", () => {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: "application/json" }));
@@ -762,12 +888,12 @@ $("#importInput").addEventListener("change", async e => {
   try {
     const data = JSON.parse(await f.text());
     if (typeof data !== "object" || !data.trip) throw 0;
-    if (confirm("지금 내용을 불러온 파일로 바꿀까요?")) { S = Object.assign(blank(), data); save(); render(); loadWeather(); }
+    if (confirm("지금 내용을 불러온 파일로 바꿀까요?\n함께 보는 모든 사람의 화면에도 반영돼요.")) { S = Object.assign(blank(), data); save(); render(); loadWeather(); }
   } catch { alert("여행 대시보드 파일이 아니에요."); }
   e.target.value = "";
 });
 $("#resetBtn").addEventListener("click", () => {
-  if (!confirm("모든 내용을 지우고 새 여행으로 시작할까요? (먼저 내보내기로 백업을 권장해요)")) return;
+  if (!confirm("이 여행의 내용을 모두 지울까요?\n함께 보는 모든 사람의 화면에서도 지워져요. (먼저 내보내기로 백업을 권장해요)")) return;
   S = blank(); save(); render(); loadWeather(); scrollTo(0, 0);
 });
 document.addEventListener("click", e => { const m = $(".menu"); if (m.open && !m.contains(e.target)) m.open = false; });
@@ -784,6 +910,7 @@ function observeToc() {
 
 render();
 loadWeather();
+initSync();
 </script>
 </body>
 </html>
