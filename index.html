@@ -1136,6 +1136,22 @@ function observeToc() {
 render();
 loadWeather();
 initSync();
+
+/* 개발용 자동 새로고침 — dev-server.ps1 로 연 localhost 에서만 동작 (실제 사이트에서는 실행되지 않음)
+   파일이 바뀌면 열려 있는 창을 새로고침하고, 보고 있던 스크롤 위치로 돌아갑니다. */
+if (["localhost", "127.0.0.1"].includes(location.hostname)) {
+  const y = sessionStorage.getItem("dev:scroll");
+  if (y !== null) { sessionStorage.removeItem("dev:scroll"); requestAnimationFrame(() => scrollTo(0, +y)); }
+  let tag = null;
+  setInterval(async () => {
+    try {
+      const r = await fetch(location.pathname, { method: "HEAD", cache: "no-store" });
+      const t = r.headers.get("ETag");
+      if (tag && t && t !== tag) { sessionStorage.setItem("dev:scroll", scrollY); location.reload(); }
+      tag = t || tag;
+    } catch {}
+  }, 1000);
+}
 </script>
 </body>
 </html>
