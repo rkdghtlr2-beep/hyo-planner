@@ -313,7 +313,7 @@
   .tl-mode .itab { overflow: visible; border: 0; background: transparent; }
   .tl-mode .ihead { display: none !important; }
   .tl-mode .irow {
-    grid-template-columns: 14px 62px 22px minmax(0, 1.25fr) minmax(0, 1fr) 26px;
+    grid-template-columns: 12px 106px 18px minmax(0, 1.25fr) minmax(0, 1fr) 24px;  /* 시간 칸: "00:00 ~ 00:00" 이 한 줄에 들어가는 폭 */
     grid-template-areas: "drag time dot detail detail del" "drag time dot place cost cost";
     padding: 0;
   }
@@ -337,10 +337,10 @@
     border: 1px solid var(--line); border-radius: 6px; background: color-mix(in srgb, var(--bg) 70%, transparent);
   }
   .tl-mode .irow textarea:focus { border-color: color-mix(in srgb, var(--text-2) 45%, transparent); }
-  .tl-mode .irow > :nth-child(3) textarea { text-align: right; font-size: 14px !important; font-weight: 600; color: var(--text-2); padding: 5px 6px; line-height: 1.35; }
+  .tl-mode .irow > :nth-child(3) textarea { text-align: right; font-weight: 600; color: var(--text-2); padding: 5px 4px; margin: 4px 2px; width: calc(100% - 4px); line-height: 1.35; font-size: 13px !important; letter-spacing: -0.02em; }
   .tl-mode .irow > :nth-child(5) textarea { font-weight: 600; }
   /* 장소는 알약 모양(입력되면 회색 배경), 비용은 작은 회색 글씨 */
-  .tl-mode .irow > :nth-child(4) textarea { font-size: 13px !important; border-radius: 99px; padding: 3px 12px; margin-bottom: 12px; }
+  .tl-mode .irow > :nth-child(4) textarea { font-size: 13px !important; border-radius: 14px; padding: 3px 12px; margin-bottom: 12px; }
   .tl-mode .irow > :nth-child(4) textarea:not(:placeholder-shown) { background: var(--tag-gray); border-color: transparent; }
   .tl-mode .irow > :nth-child(6) textarea { font-size: 13px !important; color: var(--text-2); padding: 3px 8px; margin-bottom: 12px; }
   .tl-mode .irow .maplink { top: 2px; right: 4px; }
@@ -351,8 +351,8 @@
   @media (min-width: 701px) {
     /* 일정·지출 상자 안의 내용 전체를 가운데로 모으고 좌우 여백을 같게 */
     .tl-mode .tl-center { max-width: 860px; margin: 0 auto; }
-    .tl-mode .irow { grid-template-columns: 16px 120px 26px minmax(0, 1fr) minmax(0, 1fr) 30px; }
-    .tl-mode .irow > :nth-child(3) textarea { font-size: 15px !important; }
+    .tl-mode .irow { grid-template-columns: 16px 140px 26px minmax(0, 1fr) minmax(0, 1fr) 30px; }
+    .tl-mode .irow > :nth-child(3) textarea { font-size: 15px !important; padding: 5px 6px; margin: 4px; width: calc(100% - 8px); }
     .tl-mode .e-cat { min-width: 96px; }
     .tl-mode .e-amt { width: 120px; }
     .tl-mode .e-note { flex: 1 1 0; }
