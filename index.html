@@ -271,6 +271,12 @@
   .todo input[type=text] { flex: 1; padding: 2px 4px; }
   .todo.done input[type=text] { text-decoration: line-through; color: var(--text-2); }
   .todo .del { width: 24px; height: 26px; }
+  /* 메모 링크: 입력 중이 아닐 때 주소를 눌러서 열 수 있게 겹쳐 보여줍니다 */
+  .lnk-wrap { position: relative; flex: 1; min-width: 0; display: flex; }
+  .lnk-wrap input[type=text] { flex: 1; min-width: 0; }
+  .lnk-view { position: absolute; inset: 0; padding: 2px 4px; display: flex; align-items: center; background: var(--cb, var(--bg-gray)); white-space: pre; overflow: hidden; cursor: text; }
+  .lnk-view:empty, .lnk-wrap:focus-within .lnk-view { display: none; }
+  .lnk-view a { color: #2f6fb3; text-decoration: underline; text-underline-offset: 2px; overflow: hidden; text-overflow: ellipsis; }
   .todo .bullet { width: 16px; text-align: center; color: var(--text-2); flex: none; }
   .memo-head { color: var(--text-2); font-size: 14px; margin: 0; }
   .count { font-size: 12px; color: var(--text-2); font-weight: 400; margin-left: 6px; }
@@ -399,8 +405,8 @@
 <header class="topbar">
   <div class="crumb" id="crumb">✈️ 여행 계획 대시보드</div>
   <nav class="toc" id="toc">
-    <a href="#snapshot">스냅샷</a><a href="#outline">큰 틀</a><a href="#plan">여행 계획</a><a href="#budget">여행 예산</a>
-    <a href="#pretrip">여행 전 체크</a><a href="#memo">메모</a>
+    <a href="#snapshot">스냅샷</a><a href="#outline">큰 틀</a><a href="#plan">계획</a><a href="#budget">예산</a>
+    <a href="#pretrip">출발 전 체크</a><a href="#memo">메모</a>
   </nav>
   <span class="sync" id="sync" data-state="connecting"></span>
   <details class="menu">
@@ -735,7 +741,7 @@ function expMobileHTML() {
     const label = d ? `${k} (${WK[d.getDay()]})` : "날짜 미정";
     return `<div class="eday">
       <div class="eday-h"><span>${label}</span><b data-esum="${k}"></b></div>
-      ${groups[k].map(({ r, i }) => {
+      ${(groups[k] || []).map(({ r, i }) => {
         const a = `data-tbl="expenses" data-row="${i}"`;
         // 날짜는 묶음으로 정해지므로 칸을 두지 않음 (날짜 미정 지출만 날짜를 넣을 수 있게 작은 칸 표시)
         return `<div class="erow" data-rowid="expenses:${i}">
@@ -797,13 +803,37 @@ function setupDrag() {
 }
 
 /* ===================== 체크리스트 ===================== */
+// 메모 속 http(s):// 또는 www. 주소를 눌러서 열 수 있는 링크로 바꿉니다 (주소가 없으면 빈 문자열)
+const URL_RE = /(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+)/g;
+function linkify(text = "") {
+  if (!text.match(URL_RE)) return "";
+  let out = "", last = 0;
+  for (const m of text.matchAll(URL_RE)) {
+    let url = m[0]; const tail = (url.match(/[.,)\]!?]+$/) || [""])[0];
+    url = url.slice(0, url.length - tail.length);
+    const href = url.startsWith("www.") ? "https://" + url : url;
+    out += esc(text.slice(last, m.index)) + `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a>`;
+    last = m.index + url.length;
+  }
+  return out + esc(text.slice(last));
+}
 function todosHTML(path, items, bullet = false) {
   return items.map((it, i) => `<div class="todo ${it.done && !bullet ? "done" : ""}">
       ${bullet ? `<span class="bullet">•</span>` : `<input type="checkbox" data-list="${path}" data-row="${i}" data-k="done" ${it.done ? "checked" : ""} aria-label="완료">`}
-      <input type="text" data-list="${path}" data-row="${i}" data-k="text" value="${esc(it.text || "")}" placeholder="${bullet ? "리스트" : "할 일"}">
+      ${bullet ? `<div class="lnk-wrap">` : ""}<input type="text" data-list="${path}" data-row="${i}" data-k="text" value="${esc(it.text || "")}" placeholder="${bullet ? "리스트" : "할 일"}">${bullet ? `<div class="lnk-view">${linkify(it.text)}</div></div>` : ""}
       <button class="del" type="button" data-del-item="${path}" data-row="${i}" aria-label="삭제">×</button>
     </div>`).join("") + `<button class="add" type="button" data-add-item="${path}">+ 항목 추가</button>`;
 }
+
+// 링크가 아닌 곳을 누르면 바로 고칠 수 있게 입력칸으로, 다 쓰고 나가면 링크 모양을 새로 그립니다
+document.addEventListener("click", e => {
+  const v = e.target.closest(".lnk-view");
+  if (v && !e.target.closest("a")) v.parentElement.querySelector("input").focus();
+});
+document.addEventListener("focusout", e => {
+  const w = e.target.closest?.(".lnk-wrap");
+  if (w) w.querySelector(".lnk-view").innerHTML = linkify(e.target.value);
+});
 
 /* ===================== 페이지 렌더 ===================== */
 /* ===================== 섹션 비우기 (휴지통) =====================
@@ -811,10 +841,10 @@ function todosHTML(path, items, bullet = false) {
 const CLEAR = {
   snapshot: { name: "스냅샷",               run: () => { Object.assign(S.trip, { dest: "", outFlight: "", inFlight: "" }); } },
   outline:  { name: "큰 틀",                run: () => { S.outline = blank().outline; } },
-  plan:     { name: "여행 계획",            run: () => { S.itinerary = []; } },
-  budget:   { name: "여행 예산",            run: () => { S.expenses = []; } },
-  pretrip:  { name: "여행 전 체크리스트",    run: () => { S.pretrip = [{ text: "" }]; } },
-  memo:     { name: "여행 메모",            run: () => { S.memo = blank().memo; } },
+  plan:     { name: "계획",            run: () => { S.itinerary = []; } },
+  budget:   { name: "예산",            run: () => { S.expenses = []; } },
+  pretrip:  { name: "출발 전 체크리스트",    run: () => { S.pretrip = [{ text: "" }]; } },
+  memo:     { name: "메모",            run: () => { S.memo = blank().memo; } },
 };
 const TRASH_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>`;
 const trashBtn = id => `<button class="trash" type="button" data-clear="${id}" title="${CLEAR[id].name} 내용 지우기" aria-label="${CLEAR[id].name} 내용 지우기">${TRASH_SVG}</button>`;
@@ -850,7 +880,7 @@ function render() {
     <div class="page-icon">✈️</div>
     <input class="page-title" data-path="title" value="${esc(S.title)}" placeholder="제목 없음" aria-label="페이지 제목">
     <div class="trip-dates">
-      <span>📅 여행 일정</span>
+      <span>📅 일정</span>
       <input type="date" data-path="trip.start" value="${esc(t.start)}" aria-label="출발일">
       <span>~</span>
       <input type="date" data-path="trip.end" value="${esc(t.end)}" aria-label="귀국일">
@@ -861,7 +891,7 @@ function render() {
     <h2 class="hd blue" id="snapshot">스냅샷${trashBtn("snapshot")}</h2>
     <div class="cols cols-snap">
       <div class="callout blue"><div class="cbody">
-        <h3>📍 여행 세부 정보</h3><hr>
+        <h3>📍 세부 정보</h3><hr>
         <div class="prop"><b>🚩 목적지:</b><input data-path="trip.dest" value="${esc(t.dest)}" placeholder="예: 오키나와"></div>
         <div class="prop"><b>📅 기간:</b><span class="auto" data-calc="duration"></span></div>
         <div class="prop"><b>🛫 출국편:</b><input data-path="trip.outFlight" value="${esc(t.outFlight)}" placeholder="예: 7C1701 07:00 출발"></div>
@@ -884,7 +914,7 @@ function render() {
     ${outlineHTML()}
     <hr>
 
-    <h2 class="hd purple" id="plan">여행 계획${trashBtn("plan")}</h2>
+    <h2 class="hd purple" id="plan">계획${trashBtn("plan")}</h2>
     <div class="callout purple"><div class="cbody tl-center">
       <h3>🗓️ 일정</h3>
       <p class="hint">날짜별로 일정을 적어 보세요. 왼쪽 ⋮⋮ 를 끌어서 순서를 바꾸거나 다른 날짜로 옮길 수 있어요.</p>
@@ -892,7 +922,7 @@ function render() {
     </div></div>
     <hr>
 
-    <h2 class="hd yellow" id="budget">여행 예산${trashBtn("budget")}</h2>
+    <h2 class="hd yellow" id="budget">예산${trashBtn("budget")}</h2>
     <div class="callout green"><div class="cbody tl-center">
       <h3>💸 지출 기록</h3>
       <p class="hint">모든 지출을 여기에 기록하세요. 카테고리를 고르면 아래에 카테고리별 합계가 자동으로 정리돼요.</p>
@@ -904,15 +934,15 @@ function render() {
     </div></div>
     <hr>
 
-    <h2 class="hd gray" id="pretrip">여행 전 체크리스트${trashBtn("pretrip")}</h2>
+    <h2 class="hd gray" id="pretrip">출발 전 체크리스트${trashBtn("pretrip")}</h2>
     <div class="callout gray"><div class="cbody">
       ${todosHTML("pretrip", S.pretrip)}
     </div></div>
     <hr>
 
-    <h2 class="hd gray" id="memo">여행 메모${trashBtn("memo")}</h2>
+    <h2 class="hd gray" id="memo">메모${trashBtn("memo")}</h2>
     <div class="callout gray"><div class="cbody">
-      <p class="memo-head">📝 여행 중 간단한 메모, 링크, 주소 또는 아이디어를 기록하세요.</p><hr>
+      <p class="memo-head">📝 간단한 메모, 링크, 주소 또는 아이디어를 기록하세요.</p><hr>
       ${todosHTML("memo", S.memo, true)}
     </div></div>
   `;
@@ -932,7 +962,7 @@ function refresh() {
   const n = tripLen();
   const set = (sel, txt) => $$(sel).forEach(el => el.textContent = txt);
   const md = s => { const d = toD(s); return `${d.getMonth() + 1}/${d.getDate()} (${WK[d.getDay()]})`; };
-  set('[data-calc="duration"]', n ? `${md(S.trip.start)} ~ ${md(S.trip.end)} · ${n}일 (${n - 1}박)` : "위쪽 여행 일정에 날짜를 입력하세요");
+  set('[data-calc="duration"]', n ? `${md(S.trip.start)} ~ ${md(S.trip.end)} · ${n}일 (${n - 1}박)` : "위쪽 일정에 날짜를 입력하세요");
 
   let dd = "";
   if (isDate(S.trip.start)) {
@@ -1126,7 +1156,7 @@ function drawWeather() {
   // 여행 기간에 해당하는 날짜만 표시 (예보는 오늘부터 약 16일까지만 제공됨)
   const n = tripLen();
   let days = "", note = "";
-  if (!n) note = "여행 일정을 입력하면 그 기간의 날씨가 표시돼요.";
+  if (!n) note = "일정을 입력하면 그 기간의 날씨가 표시돼요.";
   else {
     let waiting = false;
     for (let k = 0; k < Math.min(n, 31); k++) {
