@@ -77,9 +77,24 @@
   hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
 
   h2.hd {
-    display: block; font-size: 20px; font-weight: 700; margin: 28px 0 12px; padding: 4px 10px; border-radius: 4px;
+    display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 700; margin: 28px 0 12px; padding: 4px 4px 4px 10px; border-radius: 4px;
     background: var(--hl, transparent);
   }
+  /* 섹션 비우기(휴지통) */
+  .trash {
+    margin-left: auto; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px;
+    background: none; border: 0; border-radius: 4px; color: var(--text-2); opacity: .6;
+  }
+  .trash svg { width: 17px; height: 17px; }
+  .trash:hover { opacity: 1; color: var(--fg-red); background: color-mix(in srgb, var(--bg) 55%, transparent); }
+  .undo-toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50;
+    display: flex; align-items: center; gap: 14px; padding: 10px 12px 10px 16px; border-radius: 8px;
+    background: #3b3833; color: #faf8f4; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.18);
+    max-width: calc(100vw - 32px);
+  }
+  .undo-toast button { background: none; border: 0; color: #f1d58a; font-weight: 700; padding: 4px 6px; border-radius: 4px; }
+  .undo-toast button:hover { background: rgba(255,255,255,.1); }
   h3 { font-size: 17px; font-weight: 700; margin: 0 0 4px; }
   .callout { display: flex; gap: 10px; background: var(--cb, var(--bg-gray)); border-radius: 6px; padding: 16px 18px; margin: 4px 0 10px; min-width: 0; }
   .callout > .ic { font-size: 20px; line-height: 1.4; flex: none; }
@@ -255,7 +270,7 @@
     .del, .maplink { opacity: .5; }
   }
   @media print {
-    .topbar, .add, .del, .views, .addrow, .sync { display: none !important; }
+    .topbar, .add, .del, .views, .addrow, .sync, .trash, .undo-toast { display: none !important; }
     .db { overflow: visible; }
   }
 </style>
@@ -586,6 +601,44 @@ function todosHTML(path, items, bullet = false) {
 }
 
 /* ===================== 페이지 렌더 ===================== */
+/* ===================== 섹션 비우기 (휴지통) =====================
+   각 섹션의 휴지통을 누르면 그 섹션의 데이터만 처음 상태로 되돌립니다. */
+const CLEAR = {
+  snapshot: { name: "스냅샷",               run: () => { Object.assign(S.trip, { dest: "", outFlight: "", inFlight: "" }); } },
+  plan:     { name: "여행 계획",            run: () => { S.itinerary = []; } },
+  budget:   { name: "여행 예산",            run: () => { S.expenses = []; S.budget = blank().budget; } },
+  packing:  { name: "여행 준비물 체크리스트", run: () => { S.packing = blank().packing; } },
+  pretrip:  { name: "여행 전 체크리스트",    run: () => { S.pretrip = blank().pretrip; } },
+  memo:     { name: "여행 메모",            run: () => { S.memo = blank().memo; } },
+};
+const TRASH_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>`;
+const trashBtn = id => `<button class="trash" type="button" data-clear="${id}" title="${CLEAR[id].name} 내용 지우기" aria-label="${CLEAR[id].name} 내용 지우기">${TRASH_SVG}</button>`;
+
+let undoTimer;
+function clearSection(id) {
+  const c = CLEAR[id];
+  if (!confirm(`'${c.name}'의 내용을 모두 지울까요?\n같은 링크로 보는 모든 사람의 화면에서도 지워져요.`)) return;
+  const before = JSON.stringify(S);
+  c.run(); save(); rerender();
+  // 몇 초 동안 되돌리기 버튼을 보여줍니다
+  $$(".undo-toast").forEach(x => x.remove());
+  const toast = document.createElement("div");
+  toast.className = "undo-toast";
+  toast.innerHTML = `<span>'${c.name}' 내용을 지웠어요.</span><button type="button">되돌리기</button>`;
+  toast.querySelector("button").addEventListener("click", () => {
+    const view = S.view;
+    S = normalize(JSON.parse(before)); S.view = view;
+    save(); rerender(); loadWeather(); toast.remove();
+  });
+  document.body.appendChild(toast);
+  clearTimeout(undoTimer); undoTimer = setTimeout(() => toast.remove(), 8000);
+  if (id === "snapshot") loadWeather();
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-clear]");
+  if (b) clearSection(b.dataset.clear);
+});
+
 function render() {
   const t = S.trip;
   $("#page").innerHTML = `
@@ -600,7 +653,7 @@ function render() {
     </div>
     <hr>
 
-    <h2 class="hd blue" id="snapshot">스냅샷</h2>
+    <h2 class="hd blue" id="snapshot">스냅샷${trashBtn("snapshot")}</h2>
     <div class="cols cols-snap">
       <div class="callout blue"><div class="cbody">
         <h3>📍 여행 세부 정보</h3><hr>
@@ -622,7 +675,7 @@ function render() {
       </div></div>
     </div>
 
-    <h2 class="hd purple" id="plan">여행 계획</h2>
+    <h2 class="hd purple" id="plan">여행 계획${trashBtn("plan")}</h2>
     <div class="callout purple"><div class="cbody">
       <h3>🗓️ 일정</h3>
       <p class="hint">날짜별로 일정을 적어 보세요. 왼쪽 ⋮⋮ 를 끌어서 순서를 바꾸거나 다른 날짜로 옮길 수 있어요.</p>
@@ -630,7 +683,7 @@ function render() {
     </div></div>
     <hr>
 
-    <h2 class="hd yellow" id="budget">여행 예산</h2>
+    <h2 class="hd yellow" id="budget">여행 예산${trashBtn("budget")}</h2>
     <div class="callout green"><div class="cbody">
       <h3>💸 지출 기록</h3>
       <p class="hint">모든 지출을 여기에 기록하세요. 각 항목을 예산 범주에 연결하세요.</p>
@@ -643,7 +696,7 @@ function render() {
     </div></div>
     <hr>
 
-    <h2 class="hd green" id="packing">여행 준비물 체크리스트</h2>
+    <h2 class="hd green" id="packing">여행 준비물 체크리스트${trashBtn("packing")}</h2>
     <div class="cols cols-3">
       ${S.packing.map((g, gi) => `<div class="callout gray"><div class="cbody">
         <h3 style="display:flex;align-items:center;gap:6px"><span>${esc(g.icon)}</span><input class="group-title" data-path="packing.${gi}.title" value="${esc(g.title)}" aria-label="그룹 이름"><span class="count" data-calc="pack:${gi}"></span></h3><hr>
@@ -652,13 +705,13 @@ function render() {
     </div>
     <hr>
 
-    <h2 class="hd gray" id="pretrip">여행 전 체크리스트</h2>
+    <h2 class="hd gray" id="pretrip">여행 전 체크리스트${trashBtn("pretrip")}</h2>
     <div class="callout gray"><div class="cbody">
       ${todosHTML("pretrip", S.pretrip)}
     </div></div>
     <hr>
 
-    <h2 class="hd gray" id="memo">여행 메모</h2>
+    <h2 class="hd gray" id="memo">여행 메모${trashBtn("memo")}</h2>
     <div class="callout gray"><div class="cbody">
       <p class="memo-head">📝 여행 중 간단한 메모, 링크, 주소 또는 아이디어를 기록하세요.</p><hr>
       ${todosHTML("memo", S.memo, true)}
