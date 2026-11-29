@@ -36,6 +36,21 @@
   input:focus, select:focus, textarea:focus { outline: none; background: var(--focus); }
   input::placeholder, textarea::placeholder { color: var(--text-2); opacity: .6; }
   input[type=checkbox] { width: 16px; height: 16px; margin: 0; accent-color: #2383e2; cursor: pointer; flex: none; }
+  /* 꾸밀 수 있는 글 칸 (글자를 드래그하면 위에 꾸미기 도구가 뜹니다) */
+  .rt { min-width: 0; border-radius: 4px; cursor: text; overflow-wrap: anywhere; outline: none; }
+  .rt:focus { background: var(--focus); }
+  .rt:empty::before { content: attr(data-ph); color: var(--text-2); opacity: .6; pointer-events: none; }
+  .rt a { color: #2f6fb3; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+  .rtbar { position: fixed; z-index: 60; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px;
+    background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 16px rgba(15, 15, 15, .14); max-width: calc(100vw - 16px); }
+  .rtbar[hidden], .rt-pal[hidden] { display: none; }
+  .rtbar button { min-width: 32px; height: 32px; padding: 0 7px; border: 0; background: none; border-radius: 6px; font-size: 15px; color: var(--text); }
+  .rtbar button:hover, .rtbar button.on { background: var(--bg-gray); }
+  .rt-sep { width: 1px; height: 18px; background: var(--line); margin: 0 3px; }
+  .rt-a { display: inline-block; line-height: 1.1; border-bottom: 3px solid #d44c47; padding: 0 2px; font-weight: 600; }
+  .rt-hl { display: inline-block; line-height: 1.3; background: #fff3a3; padding: 0 5px; border-radius: 3px; font-weight: 600; }
+  .rt-pal { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 3px; padding: 6px 2px 2px; margin-top: 2px; border-top: 1px solid var(--line); }
+  .rtbar .rt-pal button { width: 26px; min-width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); font-weight: 700; }
   button { cursor: pointer; }
 
   /* ===================== 상단 바 ===================== */
@@ -111,6 +126,7 @@
   .callout .db .sticky { background: color-mix(in srgb, var(--bg) 70%, var(--cb)); }
   /* PC에서는 열 제목이 있으니 칸 안내 문구(금액·비고)는 숨기고, 휴대폰에서만 보여줍니다 */
   .db td:not(.t-title) input::placeholder { color: transparent; }
+  .db td:not(.t-title) .rt:empty::before { content: none; }
 
   /* 휴대폰용 일자별 지출 (PC에서는 숨김) */
   .exp-m { display: none; }
@@ -139,7 +155,7 @@
   /* ===================== 스냅샷 ===================== */
   .prop { display: flex; align-items: center; gap: 6px; min-height: 32px; flex-wrap: wrap; }
   .prop > b { font-weight: 600; flex: none; }
-  .prop > input:not([type=date]) { flex: 1; padding: 3px 4px; }
+  .prop > input:not([type=date]), .prop > .rt { flex: 1; padding: 3px 4px; }
   .prop input[type=date] { padding: 3px 2px; }
   .auto { color: var(--text-2); font-size: 14px; }
   .dday { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: var(--tag-red); color: var(--text); }
@@ -180,14 +196,15 @@
   .db th:last-child, .db td:last-child { border-right: 0; }
   .db tr:hover td { background: color-mix(in srgb, var(--hover) 60%, transparent); }
   .db td > input[type=text], .db td > input[type=date], .db td > input[type=time] { width: 100%; height: 35px; padding: 0 8px; }
-  .db td.t-title input { font-weight: 600; }
+  .db td > .rt { width: 100%; min-height: 35px; padding: 7px 8px; line-height: 1.5; }
+  .db td.t-title input, .db td.t-title .rt { font-weight: 600; }
   .db td.t-check { text-align: center; }
   .db td.t-money input, .db td.t-calc { text-align: right; font-variant-numeric: tabular-nums; }
   .db td.t-calc { padding: 0 8px; color: var(--text-2); white-space: nowrap; }
   .db td.t-icon input { text-align: center; }
   .db .sticky { position: sticky; left: 0; background: var(--bg); z-index: 1; }
   .db td.has-del { position: relative; }
-  .db td.has-del > input { padding-right: 28px; }
+  .db td.has-del > input, .db td.has-del > .rt { padding-right: 28px; }
   .db td.has-del > .del { position: absolute; top: 50%; right: 0; transform: translateY(-50%); width: 28px; opacity: .55; }
   .db td.has-del > .del:hover { opacity: 1; }
   .del { background: none; border: 0; color: var(--text-2); opacity: 0; width: 30px; height: 34px; font-size: 16px; }
@@ -204,6 +221,7 @@
   tr:hover .maplink { opacity: .8; }
   .cellwrap { display: flex; align-items: center; }
   .cellwrap input { flex: 1; height: 35px; padding: 0 8px; }
+  .cellwrap .rt { flex: 1; min-height: 35px; padding: 7px 8px; }
 
   /* 선택(태그) */
   select.pill {
@@ -249,8 +267,8 @@
   .irow > div { display: flex; align-items: center; justify-content: center; border-top: 1px solid var(--line); border-left: 1px solid var(--line); min-width: 0; }
   .irow > div:first-child, .irow > div:last-child { border-left: 0; }
   .ihead > div { border-top: 0; background: var(--hd-gray); font-size: 13px; font-weight: 600; padding: 7px 4px; }
-  .irow textarea { width: 100%; resize: none; overflow: hidden; padding: 8px 6px; line-height: 1.5; font-size: 14px; text-align: center; }
-  .irow .c-cost textarea { text-align: left; }
+  .irow :is(textarea, .rt) { width: 100%; resize: none; overflow: hidden; padding: 8px 6px; line-height: 1.5; font-size: 14px; text-align: center; }
+  .irow .c-cost :is(textarea, .rt) { text-align: left; }
   .irow .c-ampm { font-size: 13px; font-weight: 600; background: var(--bg-gray); }
   .irow.cont .c-ampm { border-top-color: transparent; color: transparent; }
   .irow .c-place { position: relative; }
@@ -268,15 +286,9 @@
   /* 체크리스트 */
   .group-title { width: 100%; font-size: 17px; font-weight: 700; padding: 0 2px; }
   .todo { display: flex; align-items: center; gap: 8px; min-height: 30px; }
-  .todo input[type=text] { flex: 1; padding: 2px 4px; }
-  .todo.done input[type=text] { text-decoration: line-through; color: var(--text-2); }
+  .todo input[type=text], .todo .rt { flex: 1; padding: 2px 4px; }
+  .todo.done input[type=text], .todo.done .rt { text-decoration: line-through; color: var(--text-2); }
   .todo .del { width: 24px; height: 26px; }
-  /* 메모 링크: 입력 중이 아닐 때 주소를 눌러서 열 수 있게 겹쳐 보여줍니다 */
-  .lnk-wrap { position: relative; flex: 1; min-width: 0; display: flex; }
-  .lnk-wrap input[type=text] { flex: 1; min-width: 0; }
-  .lnk-view { position: absolute; inset: 0; padding: 2px 4px; display: flex; align-items: center; background: var(--cb, var(--bg-gray)); white-space: pre; overflow: hidden; cursor: text; }
-  .lnk-view:empty, .lnk-wrap:focus-within .lnk-view { display: none; }
-  .lnk-view a { color: #2f6fb3; text-decoration: underline; text-underline-offset: 2px; overflow: hidden; text-overflow: ellipsis; }
   .todo .bullet { width: 16px; text-align: center; color: var(--text-2); flex: none; }
   .memo-head { color: var(--text-2); font-size: 14px; margin: 0; }
   .count { font-size: 12px; color: var(--text-2); font-weight: 400; margin-left: 6px; }
@@ -287,12 +299,12 @@
   .ol-day { display: inline-block; flex: none; font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: var(--tag-orange); white-space: nowrap; }
   .ol-row { display: flex; align-items: center; gap: 10px; min-height: 38px; flex-wrap: wrap; }
   .ol-row + .ol-row { border-top: 1px dashed color-mix(in srgb, var(--text) 14%, transparent); }
-  .ol-row input { flex: 1 1 220px; padding: 5px 4px; }
+  .ol-row input, .ol-row .rt { flex: 1 1 220px; padding: 5px 4px; }
   .ol-group + .ol-group { margin-top: 14px; padding-top: 12px; border-top: 1px dashed color-mix(in srgb, var(--text) 14%, transparent); }
   .ol-group > .ol-day { margin-bottom: 4px; }
   .ol-meal { display: flex; align-items: center; gap: 8px; min-height: 30px; padding-left: 4px; }
   .ol-meal > span { width: 64px; flex: none; font-size: 13px; color: var(--text-2); }
-  .ol-meal input { flex: 1; padding: 3px 4px; }
+  .ol-meal input, .ol-meal .rt { flex: 1; padding: 3px 4px; }
 
   /* 카테고리별 지출 */
   .catsum-box { margin-top: 14px; background: color-mix(in srgb, var(--bg) 70%, transparent); border-radius: 6px; padding: 12px 14px; }
@@ -338,17 +350,17 @@
   .tl-mode .irow > :nth-child(6) { grid-area: cost; }
   .tl-mode .irow > :nth-child(7) { grid-area: del; justify-content: center; }
   /* 입력 칸마다 연한 회색 테두리 → 어디에 쓰는지 바로 보이도록 */
-  .tl-mode .irow textarea {
+  .tl-mode .irow :is(textarea, .rt) {
     text-align: left; padding: 5px 8px; margin: 4px; width: calc(100% - 8px);
     border: 1px solid var(--line); border-radius: 6px; background: color-mix(in srgb, var(--bg) 70%, transparent);
   }
-  .tl-mode .irow textarea:focus { border-color: color-mix(in srgb, var(--text-2) 45%, transparent); }
+  .tl-mode .irow :is(textarea, .rt):focus { border-color: color-mix(in srgb, var(--text-2) 45%, transparent); }
   .tl-mode .irow > :nth-child(3) textarea { text-align: center; font-weight: 600; color: var(--text-2); padding: 5px 4px; margin: 4px 2px; width: calc(100% - 4px); line-height: 1.35; font-size: 13px !important; letter-spacing: -0.02em; }
-  .tl-mode .irow > :nth-child(5) textarea { font-weight: 600; }
+  .tl-mode .irow > :nth-child(5) :is(textarea, .rt) { font-weight: 600; }
   /* 장소는 알약 모양(입력되면 회색 배경), 비용은 작은 회색 글씨 */
-  .tl-mode .irow > :nth-child(4) textarea { font-size: 13px !important; border-radius: 14px; padding: 3px 12px; margin-bottom: 12px; }
-  .tl-mode .irow > :nth-child(4) textarea:not(:placeholder-shown) { background: var(--tag-gray); border-color: transparent; }
-  .tl-mode .irow > :nth-child(6) textarea { font-size: 13px !important; color: var(--text-2); padding: 3px 8px; margin-bottom: 12px; }
+  .tl-mode .irow > :nth-child(4) :is(textarea, .rt) { font-size: 13px !important; border-radius: 14px; padding: 3px 12px; margin-bottom: 12px; }
+  .tl-mode .irow > :nth-child(4) :is(textarea:not(:placeholder-shown), .rt:not(:empty)) { background: var(--tag-gray); border-color: transparent; }
+  .tl-mode .irow > :nth-child(6) :is(textarea, .rt) { font-size: 13px !important; color: var(--text-2); padding: 3px 8px; margin-bottom: 12px; }
   .tl-mode .irow .maplink { top: 2px; right: 4px; }
   /* 지출 기록 → 일자별 묶음 (표 대신 목록) */
   .tl-mode .exp-wrap > .db { display: none; }
@@ -367,7 +379,7 @@
   @media (max-width: 700px) {
     /* 휴대폰: 글자를 키우고 (16px 미만이면 아이폰이 입력할 때 화면을 확대함) */
     body { font-size: 16px; }
-    input:not(.page-title), select, textarea { font-size: 16px !important; }
+    input:not(.page-title), select, textarea, .rt { font-size: 16px !important; }
     h2.hd { font-size: 21px; }
     .page { padding-left: 14px; padding-right: 14px; }
 
@@ -611,14 +623,14 @@ function outlineHTML() {
     <div class="callout orange"><div class="cbody">
       <h3>🗺️ 대략적인 일정</h3><hr>
       ${days.map(d => `<div class="ol-row"><span class="ol-day">${d.label}</span>
-        <input data-path="outline.route.${d.i}" value="${esc(O.route[d.i])}" aria-label="${d.label} 일정"></div>`).join("")}
+        ${rt(`data-path="outline.route.${d.i}" aria-label="${d.label} 일정"`, O.route[d.i])}</div>`).join("")}
     </div></div>
     <div class="cols cols-2">
       <div class="callout orange"><div class="cbody">
         <h3>🍽️ 식사</h3><hr>
         ${days.map(d => `<div class="ol-group"><span class="ol-day">${d.label}</span>
           ${MEALS.map(([k, name]) => `<div class="ol-meal"><span>${name}</span>
-            <input data-path="outline.meals.${d.i}.${k}" value="${esc(O.meals[d.i][k] || "")}" placeholder="식당 / 메뉴" aria-label="${d.label} ${name}"></div>`).join("")}
+            ${rt(`data-path="outline.meals.${d.i}.${k}" aria-label="${d.label} ${name}"`, O.meals[d.i][k], "식당 / 메뉴")}</div>`).join("")}
         </div>`).join("")}
       </div></div>
       <div class="callout orange"><div class="cbody">
@@ -649,8 +661,8 @@ function cellHTML(tbl, col, r, i) {
     case "date":  return `<input type="date" ${a} value="${esc(v || "")}">`;
     case "time":  return `<input type="time" ${a} value="${esc(v || "")}">`;
     case "calc":  return `<span data-calc="${tbl}:${col.k}:${i}"></span>`;
-    case "place": return `<div class="cellwrap"><input type="text" ${a} value="${esc(v || "")}"><a class="maplink" href="#" data-map="${tbl}:${i}" title="지도에서 보기">↗</a></div>`;
-    default:      return `<input type="text" ${a} value="${esc(v || "")}" placeholder="${esc(col.type === "title" ? col.ph || "" : col.label)}">`;
+    case "place": return `<div class="cellwrap">${rt(a, v)}<a class="maplink" href="#" data-map="${tbl}:${i}" title="지도에서 보기">↗</a></div>`;
+    default:      return rt(a, v, col.type === "title" ? col.ph || "" : col.label);
   }
 }
 
@@ -682,7 +694,7 @@ function costTotals(rows) {
     if (typeof r.cost === "number") return add("₩", r.cost);
     const re = /([₩¥$€])\s*(\d[\d,]*(?:\.\d+)?)|(\d[\d,]*(?:\.\d+)?)\s*(원|엔|円|달러|유로)/g;
     let m;
-    while ((m = re.exec(String(r.cost || "")))) m[1] ? add(CUR_UNIT[m[1]], m[2]) : add(CUR_UNIT[m[4]], m[3]);
+    while ((m = re.exec(rtPlain(r.cost)))) m[1] ? add(CUR_UNIT[m[1]], m[2]) : add(CUR_UNIT[m[4]], m[3]);
   });
   return t;
 }
@@ -707,7 +719,10 @@ function ampmOf(s) {
   return m ? (+m[1] < 12 ? "오전" : "오후") : null;
 }
 
-const cellTA = (i, k, v, ph) =>
+// 시간 칸은 정리 기능 때문에 일반 글 칸, 나머지(장소·세부 내용·비용)는 꾸밀 수 있는 칸
+const cellTA = (i, k, v, ph) => k !== "time"
+  ? rt(`data-tbl="itinerary" data-row="${i}" data-k="${k}" aria-label="${ph}"`, v, ph, "", true)
+  :
   `<textarea rows="1" data-tbl="itinerary" data-row="${i}" data-k="${k}" placeholder="${ph}" aria-label="${ph}">${esc(v ?? "")}</textarea>`;
 
 function irowHTML(r, i, ap, cont) {
@@ -748,8 +763,8 @@ function expMobileHTML() {
           <div class="e-main">
             <span class="e-cat">${cellHTML("expenses", cat, r, i)}</span>
             ${k ? "" : `<input type="date" class="fld e-date" ${a} data-k="date" value="" aria-label="날짜 정하기">`}
-            <input type="text" class="fld e-title" ${a} data-k="title" value="${esc(r.title || "")}" placeholder="내역" aria-label="내역">
-            <input type="text" class="fld e-note" ${a} data-k="note" value="${esc(r.note || "")}" placeholder="비고" aria-label="비고">
+            ${rt(`${a} data-k="title" aria-label="내역"`, r.title, "내역", "fld e-title")}
+            ${rt(`${a} data-k="note" aria-label="비고"`, r.note, "비고", "fld e-note")}
             <input type="text" inputmode="numeric" class="fld num e-amt" ${a} data-k="amount" value="${r.amount ? num(r.amount) : ""}" placeholder="0" aria-label="금액">
             <button class="del" type="button" data-del="expenses" data-row="${i}" title="삭제" aria-label="지출 삭제">×</button>
           </div>
@@ -802,38 +817,179 @@ function setupDrag() {
   }));
 }
 
-/* ===================== 체크리스트 ===================== */
-// 메모 속 http(s):// 또는 www. 주소를 눌러서 열 수 있는 링크로 바꿉니다 (주소가 없으면 빈 문자열)
+/* ===================== 꾸밀 수 있는 글 칸 (굵게·기울임·밑줄·취소선·글자색·형광펜·링크) =====================
+   - 글자를 드래그해서 고르면 위에 꾸미기 도구가 뜹니다 (Ctrl+B / I / U 도 됩니다)
+   - 꾸밈이 없는 글은 예전처럼 그냥 글자로, 꾸민 글은 정리된 HTML로 저장합니다
+   - 정해 둔 태그·스타일만 남겨서 안전하게 보여줍니다
+   ===================================================================== */
 const URL_RE = /(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+)/g;
-function linkify(text = "") {
-  if (!text.match(URL_RE)) return "";
-  let out = "", last = 0;
-  for (const m of text.matchAll(URL_RE)) {
-    let url = m[0]; const tail = (url.match(/[.,)\]!?]+$/) || [""])[0];
-    url = url.slice(0, url.length - tail.length);
-    const href = url.startsWith("www.") ? "https://" + url : url;
-    out += esc(text.slice(last, m.index)) + `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a>`;
-    last = m.index + url.length;
-  }
-  return out + esc(text.slice(last));
+const RT_TAGS = new Set(["B", "STRONG", "I", "EM", "U", "S", "SPAN", "A", "BR"]);
+const RT_STYLES = ["color", "background-color", "font-weight", "font-style", "text-decoration-line"];
+const isRich = v => /<\/?(b|strong|i|em|u|s|span|a|br|font|div)\b[^>]*>/i.test(String(v ?? ""));
+function rtClean(html) {
+  const tpl = document.createElement("template"); tpl.innerHTML = html;
+  const walk = (from, to) => from.childNodes.forEach(n => {
+    if (n.nodeType === 3) return void to.append(n.nodeValue);
+    if (n.nodeType !== 1) return;
+    let tag = n.tagName;
+    if (tag === "DIV" || tag === "P") {   // 줄 바꿈으로 생긴 덩어리 → <br>
+      if (to.lastChild && to.lastChild.nodeName !== "BR") to.append(document.createElement("br"));
+      return walk(n, to);
+    }
+    if (tag === "STRIKE" || tag === "DEL") tag = "S";
+    if (tag === "FONT") tag = "SPAN";
+    if (!RT_TAGS.has(tag)) return walk(n, to);
+    const el = document.createElement(tag);
+    if (tag === "A") {
+      const h = n.getAttribute("href") || "";
+      if (!/^https?:\/\//i.test(h)) return walk(n, to);
+      el.setAttribute("href", h);
+    }
+    RT_STYLES.forEach(p => { const v = n.style.getPropertyValue(p); if (v && /^[#\w\s(),.%-]+$/.test(v)) el.style.setProperty(p, v); });
+    if (n.tagName === "FONT" && n.getAttribute("color")) el.style.color = n.getAttribute("color");
+    if (tag === "SPAN" && !el.getAttribute("style")) return walk(n, to);
+    walk(n, el); to.append(el);
+  });
+  const out = document.createElement("div"); walk(tpl.content, out);
+  return out.innerHTML.replace(/(<br>)+$/, "");
 }
+// 저장된 값 → 칸에 보여줄 HTML
+const rtHTML = v => isRich(v) ? rtClean(String(v)) : esc(v ?? "").replace(/\n/g, "<br>");
+// 저장된 값 → 꾸밈 없는 글자 (계산·지도 검색용)
+function rtPlain(v) {
+  if (!isRich(v)) return String(v ?? "");
+  const t = document.createElement("template"); t.innerHTML = String(v).replace(/<br\s*\/?>/gi, "\n");
+  return t.content.textContent;
+}
+// 칸 내용 → 저장할 값 (꾸밈이 없으면 그냥 글자)
+function rtValue(el) {
+  const html = rtClean(el.innerHTML);
+  if (/<(?!br>)/.test(html)) return html;
+  const t = document.createElement("template"); t.innerHTML = html.replace(/<br>/g, "\n");
+  return t.content.textContent.replace(/ /g, " ");
+}
+// 꾸밀 수 있는 칸 HTML. multi = 줄 바꿈 허용
+const rt = (attrs, v, ph = "", cls = "", multi = false) =>
+  `<div class="rt ${cls}" contenteditable="true" role="textbox" data-ph="${esc(ph)}"${multi ? " data-multi aria-multiline=\"true\"" : ""} ${attrs}>${rtHTML(v)}</div>`;
+
+// 글 속 http(s):// 또는 www. 주소를 링크로 바꿉니다 (바뀐 게 있으면 true)
+function rtAutolink(el) {
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
+  while (w.nextNode()) if (!w.currentNode.parentElement.closest("a")) nodes.push(w.currentNode);
+  let changed = false;
+  nodes.forEach(n => {
+    const s = n.nodeValue; if (!s.match(URL_RE)) return;
+    const frag = document.createDocumentFragment(); let last = 0;
+    for (const m of s.matchAll(URL_RE)) {
+      const url = m[0].replace(/[.,)\]!?]+$/, "");
+      frag.append(s.slice(last, m.index));
+      const a = document.createElement("a"); a.href = url.startsWith("www.") ? "https://" + url : url; a.textContent = url;
+      frag.append(a); last = m.index + url.length;
+    }
+    frag.append(s.slice(last)); n.replaceWith(frag); changed = true;
+  });
+  return changed;
+}
+
+/* ----- 꾸미기 도구 막대 ----- */
+const RT_COLORS = [["기본", ""], ["회색", "#787774"], ["갈색", "#9f6b53"], ["주황", "#d9730d"], ["노랑", "#cb912f"], ["초록", "#448361"], ["파랑", "#337ea9"], ["보라", "#9065b0"], ["분홍", "#c14c8a"], ["빨강", "#d44c47"]];
+const RT_MARKS = [["없음", ""], ["노랑", "#fff3a3"], ["주황", "#fadec9"], ["빨강", "#ffe2dd"], ["분홍", "#f5e0e9"], ["보라", "#e8deee"], ["파랑", "#d3e5ef"], ["초록", "#dbeddb"], ["갈색", "#eee0da"], ["회색", "#e3e2e0"]];
+const rtBar = document.createElement("div");
+rtBar.className = "rtbar"; rtBar.hidden = true;
+rtBar.innerHTML = `
+  <button type="button" data-cmd="bold" title="굵게 (Ctrl+B)"><b>B</b></button>
+  <button type="button" data-cmd="italic" title="기울임 (Ctrl+I)"><i style="font-family:serif">I</i></button>
+  <button type="button" data-cmd="underline" title="밑줄 (Ctrl+U)"><u>U</u></button>
+  <button type="button" data-cmd="strikeThrough" title="취소선"><s>S</s></button>
+  <span class="rt-sep"></span>
+  <button type="button" data-pal="foreColor" title="글자색"><span class="rt-a">A</span></button>
+  <button type="button" data-pal="hiliteColor" title="형광펜"><span class="rt-hl">A</span></button>
+  <span class="rt-sep"></span>
+  <button type="button" data-cmd="removeFormat" title="꾸밈 지우기" style="font-size:13px">지우기</button>
+  <div class="rt-pal" hidden></div>`;
+document.body.append(rtBar);
+const rtPal = rtBar.querySelector(".rt-pal");
+let rtActive = null, rtRange = null, rtPressing = false;
+
+function rtPlace() {
+  if (!rtRange || rtBar.hidden) return;
+  const r = rtRange.getBoundingClientRect(), b = rtBar.getBoundingClientRect();
+  if (!r.width && !r.height) return;
+  // 휴대폰은 위쪽에 기본 복사 메뉴가 뜨므로 아래쪽에 표시
+  let top = isTouch ? r.bottom + 10 : r.top - b.height - 8;
+  if (top < 8) top = r.bottom + 10;
+  if (top + b.height > innerHeight - 8) top = Math.max(8, r.top - b.height - 8);
+  const left = Math.min(Math.max(8, r.left + r.width / 2 - b.width / 2), innerWidth - b.width - 8);
+  rtBar.style.top = top + "px"; rtBar.style.left = left + "px";
+}
+function rtHide() { rtBar.hidden = true; rtPal.hidden = true; rtRange = null; }
+document.addEventListener("selectionchange", () => {
+  if (rtPressing) return;
+  const s = getSelection();
+  const node = s.rangeCount ? s.getRangeAt(0).commonAncestorContainer : null;
+  const el = node && (node.nodeType === 1 ? node : node.parentElement).closest(".rt");
+  if (!el || s.isCollapsed) return rtHide();
+  rtActive = el; rtRange = s.getRangeAt(0).cloneRange();
+  if (rtBar.hidden) { rtBar.hidden = false; rtPal.hidden = true; }
+  rtPlace();
+});
+addEventListener("scroll", rtPlace, { passive: true });
+// 도구 막대를 누르는 동안 선택이 풀리지 않게
+rtBar.addEventListener("pointerdown", e => { rtPressing = true; if (e.pointerType === "mouse") e.preventDefault(); });
+rtBar.addEventListener("mousedown", e => e.preventDefault());
+rtBar.addEventListener("click", e => {
+  const btn = e.target.closest("button"); rtPressing = false;
+  if (!btn || !rtActive || !rtRange) return;
+  if (btn.dataset.pal) {   // 색 고르기 칸 열기
+    const cmd = btn.dataset.pal, list = cmd === "foreColor" ? RT_COLORS : RT_MARKS;
+    const open = !rtPal.hidden && rtPal.dataset.cmd === cmd;
+    rtPal.dataset.cmd = cmd; rtPal.hidden = open;
+    rtPal.innerHTML = list.map(([name, c]) => cmd === "foreColor"
+      ? `<button type="button" data-cmd="foreColor" data-val="${c}" title="${name}" style="color:${c || "var(--text)"}">A</button>`
+      : `<button type="button" data-cmd="hiliteColor" data-val="${c}" title="${name}" style="background:${c || "#fff"}">${c ? "" : "✕"}</button>`).join("");
+    return rtPlace();
+  }
+  const cmd = btn.dataset.cmd; let val = btn.dataset.val;
+  if (cmd === "foreColor" && !val) val = getComputedStyle(rtActive).color;
+  if (cmd === "hiliteColor" && !val) val = "transparent";
+  rtActive.focus({ preventScroll: true });
+  const s = getSelection(); s.removeAllRanges(); s.addRange(rtRange);
+  document.execCommand("styleWithCSS", false, true);
+  document.execCommand(cmd, false, val);
+  rtActive.dispatchEvent(new Event("input", { bubbles: true }));
+  if (s.rangeCount) rtRange = s.getRangeAt(0).cloneRange();
+  if (btn.closest(".rt-pal")) rtPal.hidden = true;
+  rtPlace();
+});
+document.addEventListener("pointerup", () => setTimeout(() => { rtPressing = false; }, 0));
+
+// 링크 누르면 새 탭으로 열기 (글자를 고르는 중이 아닐 때)
+document.addEventListener("click", e => {
+  const a = e.target.closest?.(".rt a[href]");
+  if (a && getSelection().isCollapsed) { e.preventDefault(); window.open(a.href, "_blank", "noopener"); }
+});
+// 칸을 벗어날 때 주소를 링크로 바꿔 저장
+document.addEventListener("focusout", e => {
+  const t = e.target;
+  if (t.classList?.contains("rt") && rtAutolink(t)) t.dispatchEvent(new Event("input", { bubbles: true }));
+});
+// 붙여넣기는 글자만 (다른 사이트의 글꼴·색이 섞이지 않게)
+document.addEventListener("paste", e => {
+  const t = e.target.closest?.(".rt"); if (!t) return;
+  e.preventDefault();
+  let txt = (e.clipboardData || window.clipboardData).getData("text/plain").replace(/\r/g, "");
+  if (!t.hasAttribute("data-multi")) txt = txt.replace(/\s*\n\s*/g, " ");
+  txt.split("\n").forEach((line, k) => { if (k) document.execCommand("insertLineBreak"); if (line) document.execCommand("insertText", false, line); });
+});
+
+/* ===================== 체크리스트 ===================== */
 function todosHTML(path, items, bullet = false) {
   return items.map((it, i) => `<div class="todo ${it.done && !bullet ? "done" : ""}">
       ${bullet ? `<span class="bullet">•</span>` : `<input type="checkbox" data-list="${path}" data-row="${i}" data-k="done" ${it.done ? "checked" : ""} aria-label="완료">`}
-      ${bullet ? `<div class="lnk-wrap">` : ""}<input type="text" data-list="${path}" data-row="${i}" data-k="text" value="${esc(it.text || "")}" placeholder="${bullet ? "리스트" : "할 일"}">${bullet ? `<div class="lnk-view">${linkify(it.text)}</div></div>` : ""}
+      ${rt(`data-list="${path}" data-row="${i}" data-k="text"`, it.text, bullet ? "리스트" : "할 일")}
       <button class="del" type="button" data-del-item="${path}" data-row="${i}" aria-label="삭제">×</button>
     </div>`).join("") + `<button class="add" type="button" data-add-item="${path}">+ 항목 추가</button>`;
 }
-
-// 링크가 아닌 곳을 누르면 바로 고칠 수 있게 입력칸으로, 다 쓰고 나가면 링크 모양을 새로 그립니다
-document.addEventListener("click", e => {
-  const v = e.target.closest(".lnk-view");
-  if (v && !e.target.closest("a")) v.parentElement.querySelector("input").focus();
-});
-document.addEventListener("focusout", e => {
-  const w = e.target.closest?.(".lnk-wrap");
-  if (w) w.querySelector(".lnk-view").innerHTML = linkify(e.target.value);
-});
 
 /* ===================== 페이지 렌더 ===================== */
 /* ===================== 섹션 비우기 (휴지통) =====================
@@ -894,8 +1050,8 @@ function render() {
         <h3>📍 세부 정보</h3><hr>
         <div class="prop"><b>🚩 목적지:</b><input data-path="trip.dest" value="${esc(t.dest)}" placeholder="예: 오키나와"></div>
         <div class="prop"><b>📅 기간:</b><span class="auto" data-calc="duration"></span></div>
-        <div class="prop"><b>🛫 출국편:</b><input data-path="trip.outFlight" value="${esc(t.outFlight)}" placeholder="예: 7C1701 07:00 출발"></div>
-        <div class="prop"><b>🛬 입국편:</b><input data-path="trip.inFlight" value="${esc(t.inFlight)}" placeholder="예: 7C1702 10:30 출발"></div>
+        <div class="prop"><b>🛫 출국편:</b>${rt(`data-path="trip.outFlight" aria-label="출국편"`, t.outFlight, "예: 7C1701 07:00 출발")}</div>
+        <div class="prop"><b>🛬 입국편:</b>${rt(`data-path="trip.inFlight" aria-label="입국편"`, t.inFlight, "예: 7C1702 10:30 출발")}</div>
         <div class="prop"><b>💰 총경비:</b><span data-calc="costTotal"></span><span class="auto">(일정 예상 비용 합계)</span></div>
       </div></div>
 
@@ -1007,7 +1163,9 @@ addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setT
 
 document.addEventListener("input", e => {
   const t = e.target, d = t.dataset;
-  const val = t.type === "checkbox" ? t.checked : t.classList.contains("num") ? parseNum(t.value) : t.value;
+  const isRt = t.classList?.contains("rt");
+  const val = isRt ? rtValue(t) : t.type === "checkbox" ? t.checked : t.classList.contains("num") ? parseNum(t.value) : t.value;
+  if (isRt && val === "" && t.innerHTML) t.innerHTML = "";   // 다 지우면 안내 문구가 다시 보이도록
   if (d.path) setPath(d.path, val);
   else if (d.tbl) S[d.tbl][+d.row][d.k] = val;
   else if (d.list) { getPath(d.list)[+d.row][d.k] = val; if (d.k === "done") t.closest(".todo").classList.toggle("done", val); }
@@ -1041,26 +1199,33 @@ let shiftDown = false;
 document.addEventListener("keydown", e => { if (e.key === "Enter") shiftDown = e.shiftKey; }, true);
 document.addEventListener("beforeinput", e => {
   const t = e.target;
-  if (isTouch || shiftDown || !t.matches(".irow textarea")) return;
+  if (isTouch || shiftDown || !t.matches(".irow textarea, .irow .rt")) return;
   if (e.inputType !== "insertLineBreak" && e.inputType !== "insertParagraph") return;
   e.preventDefault();
-  const all = $$(".irow textarea"), nx = all[all.indexOf(t) + 1];
+  const all = $$(".irow textarea, .irow .rt"), nx = all[all.indexOf(t) + 1];
   const target = nx && { row: nx.dataset.row, k: nx.dataset.k };
   t.blur();   // 칸을 벗어나며 시간 정리 등이 적용됨 (화면이 다시 그려질 수 있음)
-  if (target) { const el = $(`.irow textarea[data-row="${target.row}"][data-k="${target.k}"]`); if (el) el.focus(); }
+  if (target) { const el = $(`.irow [data-row="${target.row}"][data-k="${target.k}"]`); if (el) el.focus(); }
+});
+
+// 꾸밀 수 있는 칸의 Enter: 여러 줄 칸은 줄 바꿈, 체크리스트·메모는 다음 항목 추가, 나머지는 입력 끝내기
+document.addEventListener("beforeinput", e => {
+  const t = e.target;
+  if (e.defaultPrevented || !t.classList?.contains("rt")) return;
+  if (e.inputType !== "insertLineBreak" && e.inputType !== "insertParagraph") return;
+  e.preventDefault();
+  if (t.hasAttribute("data-multi")) return void document.execCommand("insertLineBreak");
+  if (t.closest(".todo") && t.dataset.list) {
+    const list = getPath(t.dataset.list), i = +t.dataset.row;
+    list.splice(i + 1, 0, { text: "" }); save(); rerender();
+    const nx = $(`[data-list="${t.dataset.list}"][data-row="${i + 1}"][data-k="text"]`); if (nx) nx.focus({ preventScroll: true });
+  } else t.blur();
 });
 
 document.addEventListener("keydown", e => {
   const t = e.target;
   if (e.key !== "Enter" || e.isComposing) return;
-  if (t.matches(".todo input[type=text]")) {
-    e.preventDefault();
-    const list = getPath(t.dataset.list), i = +t.dataset.row;
-    list.splice(i + 1, 0, { text: "" }); save(); rerender();
-    const nx = $(`[data-list="${t.dataset.list}"][data-row="${i + 1}"][data-k="text"]`); if (nx) nx.focus({ preventScroll: true });
-  } else if (t.matches(".db input, .page-title, .page-desc, .prop input, .wx-city, .group-title, .ol-row input, .ol-meal input")) {
-    t.blur();
-  }
+  if (t.matches(".db input, .page-title, .page-desc, .prop input, .wx-city, .group-title, .ol-row input, .ol-meal input")) t.blur();
   if (e.target.matches(".card")) e.target.click();
 });
 
@@ -1101,7 +1266,7 @@ document.addEventListener("click", e => {
   const map = el.closest("[data-map]");
   if (map) {
     e.preventDefault();
-    const [tbl, i] = map.dataset.map.split(":"); const q = S[tbl][+i].place;
+    const [tbl, i] = map.dataset.map.split(":"); const q = rtPlain(S[tbl][+i].place).trim();
     if (q) window.open(mapUrl(q), "_blank", "noopener");
   }
 });
@@ -1110,7 +1275,7 @@ function focusRow(tbl, i) {
   // PC용 표와 휴대폰용 목록 중 지금 화면에 보이는 쪽을 찾습니다
   const tr = $$(`[data-rowid="${tbl}:${i}"]`).find(x => x.offsetParent !== null); if (!tr) return;
   tr.scrollIntoView({ block: "center" });
-  const inp = tr.querySelector(".t-title input, textarea"); if (inp) inp.focus({ preventScroll: true });
+  const inp = tr.querySelector(".t-title .rt, textarea, .rt"); if (inp) inp.focus({ preventScroll: true });
 }
 
 /* ===================== 날씨 (Open-Meteo, 키 불필요) ===================== */
@@ -1232,7 +1397,7 @@ async function push() {
 
 const isEditing = () => {
   const a = document.activeElement;
-  return a && $("#page").contains(a) && a.matches("input:not([type=checkbox]), textarea, select");
+  return a && $("#page").contains(a) && a.matches("input:not([type=checkbox]), textarea, select, .rt");
 };
 
 // 다른 사람이 바꾼 내용을 화면에 반영하기 (입력 중이면 입력을 마친 뒤 반영)
