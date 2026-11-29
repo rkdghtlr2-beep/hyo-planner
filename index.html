@@ -118,16 +118,17 @@
   .eday-h { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 4px 6px; border-bottom: 1.5px solid var(--text); font-weight: 700; }
   .eday-h b { font-variant-numeric: tabular-nums; }
   .erow { border-bottom: 1px solid var(--line); }
-  .e-main { display: flex; align-items: center; gap: 4px; min-height: 42px; }
+  .e-main { display: flex; align-items: center; gap: 6px; min-height: 46px; padding: 4px 0; }
   .e-cat { flex: none; }
   .e-cat select.pill { margin: 0; padding: 1px 6px; }
-  .e-title { flex: 1; min-width: 0; padding: 6px 4px; text-overflow: ellipsis; }
-  .e-amt { flex: none; width: 76px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; padding: 6px 2px; }
-  .erow .del { opacity: .5; width: 26px; flex: none; }
-  .e-sub { display: none; gap: 6px; padding: 0 0 8px 4px; }
-  .erow:focus-within .e-sub, .erow.has-note .e-sub { display: flex; }
-  .e-sub input { font-size: 13px !important; color: var(--text-2); padding: 3px 4px; min-width: 0; }
-  .e-sub input[type=text] { flex: 1; }
+  /* 입력 칸: 연한 회색 테두리로 어디에 쓰는지 구분 */
+  .fld { border: 1px solid var(--line); border-radius: 6px; background: color-mix(in srgb, var(--bg) 70%, transparent); }
+  .fld:focus { border-color: color-mix(in srgb, var(--text-2) 45%, transparent); }
+  .e-title { flex: 1.5 1 0; min-width: 0; padding: 6px 8px; text-overflow: ellipsis; }
+  .e-note { flex: 1 1 0; min-width: 0; padding: 6px 8px; font-size: 13px; color: var(--text-2); }
+  .e-date { flex: none; width: 128px; padding: 5px 6px; font-size: 13px; color: var(--text-2); }
+  .e-amt { flex: none; width: 84px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; padding: 6px 8px; }
+  .erow .del { opacity: .5; width: 24px; flex: none; }
   .eday .add { margin-top: 2px; }
 
   .cols { display: grid; gap: 14px; align-items: start; }
@@ -321,35 +322,40 @@
   /* '오전/오후' 칸을 점·세로선 칸으로 사용 */
   .tl-mode .irow > .c-ampm { grid-area: dot; font-size: 0 !important; background: none !important; position: relative; align-self: stretch; }
   .tl-mode .irow > .c-ampm::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1.5px; transform: translateX(-50%); background: var(--line); }
-  .tl-mode .irow > .c-ampm::after { content: ""; position: absolute; left: 50%; top: 13px; width: 9px; height: 9px; transform: translateX(-50%); border-radius: 50%; background: var(--text); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cb, var(--bg)) 100%, transparent); }
-  .tl-mode .ibody .irow:first-child > .c-ampm::before { top: 14px; }
-  .tl-mode .ibody .irow:last-child > .c-ampm::before { bottom: auto; height: 14px; }
+  .tl-mode .irow > .c-ampm::after { content: ""; position: absolute; left: 50%; top: 17px; width: 9px; height: 9px; transform: translateX(-50%); border-radius: 50%; background: var(--text); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cb, var(--bg)) 100%, transparent); }
+  .tl-mode .ibody .irow:first-child > .c-ampm::before { top: 18px; }
+  .tl-mode .ibody .irow:last-child > .c-ampm::before { bottom: auto; height: 18px; }
   .tl-mode .ibody .irow:only-child > .c-ampm::before { display: none; }
   .tl-mode .irow > :nth-child(3) { grid-area: time; justify-content: flex-end; }
   .tl-mode .irow > :nth-child(4) { grid-area: place; }
   .tl-mode .irow > :nth-child(5) { grid-area: detail; }
   .tl-mode .irow > :nth-child(6) { grid-area: cost; }
   .tl-mode .irow > :nth-child(7) { grid-area: del; justify-content: center; }
-  .tl-mode .irow textarea { text-align: left; padding: 6px 6px; }
-  .tl-mode .irow > :nth-child(3) textarea { text-align: right; font-size: 14px !important; font-weight: 600; color: var(--text-2); padding: 7px 2px; line-height: 1.35; }
-  .tl-mode .irow > :nth-child(5) textarea { font-weight: 600; padding-top: 7px; }
-  /* 장소는 회색 알약 모양, 비용은 작은 회색 글씨 */
-  .tl-mode .irow > :nth-child(4) textarea { font-size: 13px !important; background: var(--tag-gray); border-radius: 99px; padding: 2px 10px; margin: 0 0 10px 4px; width: auto; max-width: calc(100% - 4px); }
-  .tl-mode .irow > :nth-child(4) textarea:placeholder-shown { background: transparent; padding-left: 6px; }
-  .tl-mode .irow > :nth-child(6) textarea { font-size: 13px !important; color: var(--text-2); padding: 2px 6px; margin-bottom: 10px; }
-  .tl-mode .irow > :nth-child(6) textarea:not(:focus)::placeholder { color: transparent; }
-  .tl-mode .irow .maplink { top: -2px; }
+  /* 입력 칸마다 연한 회색 테두리 → 어디에 쓰는지 바로 보이도록 */
+  .tl-mode .irow textarea {
+    text-align: left; padding: 5px 8px; margin: 4px; width: calc(100% - 8px);
+    border: 1px solid var(--line); border-radius: 6px; background: color-mix(in srgb, var(--bg) 70%, transparent);
+  }
+  .tl-mode .irow textarea:focus { border-color: color-mix(in srgb, var(--text-2) 45%, transparent); }
+  .tl-mode .irow > :nth-child(3) textarea { text-align: right; font-size: 14px !important; font-weight: 600; color: var(--text-2); padding: 5px 6px; line-height: 1.35; }
+  .tl-mode .irow > :nth-child(5) textarea { font-weight: 600; }
+  /* 장소는 알약 모양(입력되면 회색 배경), 비용은 작은 회색 글씨 */
+  .tl-mode .irow > :nth-child(4) textarea { font-size: 13px !important; border-radius: 99px; padding: 3px 12px; margin-bottom: 12px; }
+  .tl-mode .irow > :nth-child(4) textarea:not(:placeholder-shown) { background: var(--tag-gray); border-color: transparent; }
+  .tl-mode .irow > :nth-child(6) textarea { font-size: 13px !important; color: var(--text-2); padding: 3px 8px; margin-bottom: 12px; }
+  .tl-mode .irow .maplink { top: 2px; right: 4px; }
   /* 지출 기록 → 일자별 묶음 (표 대신 목록) */
   .tl-mode .exp-wrap > .db { display: none; }
   .tl-mode .exp-m { display: block; }
   /* PC에서는 너무 넓게 퍼지지 않도록 폭 제한 */
   @media (min-width: 701px) {
-    .tl-mode .itab, .tl-mode .exp-m, .tl-mode .itin-day { max-width: 820px; }
-    /* 장소 알약 바로 옆에 비용이 붙도록 장소 칸은 내용 폭만큼만 */
-    .tl-mode .irow { grid-template-columns: 16px 110px 26px auto minmax(0, 1fr) 30px; }
+    /* 일정·지출 상자 안의 내용 전체를 가운데로 모으고 좌우 여백을 같게 */
+    .tl-mode .tl-center { max-width: 860px; margin: 0 auto; }
+    .tl-mode .irow { grid-template-columns: 16px 120px 26px minmax(0, 1fr) minmax(0, 1fr) 30px; }
     .tl-mode .irow > :nth-child(3) textarea { font-size: 15px !important; }
     .tl-mode .e-cat { min-width: 96px; }
-    .tl-mode .e-amt { width: 110px; }
+    .tl-mode .e-amt { width: 120px; }
+    .tl-mode .e-note { flex: 1 1 0; }
   }
 
   @media (max-width: 700px) {
@@ -362,6 +368,14 @@
     /* 맨 위 여행 날짜: '여행 일정' 한 줄, 날짜 두 칸은 다음 줄에 나란히 */
     .trip-dates > span:first-child { flex-basis: 100%; }
     .trip-dates input[type=date] { width: 9.2em; }
+
+    /* 일자별 지출 한 줄: 휴대폰에서는 카테고리를 이모지만 보이게 줄여 내역 칸을 넓힘 */
+    .e-main { gap: 4px; flex-wrap: wrap; }
+    .e-cat select.pill { width: 40px; padding: 1px 0 1px 7px; text-overflow: clip; overflow: hidden; }
+    .e-title { flex: 1.6 1 0; padding: 6px 6px; }
+    .e-note { flex: 1 1 0; padding: 6px 6px; }
+    .e-amt { width: 78px; padding: 6px 6px; }
+    .e-date { order: 10; flex: 1 1 100%; width: auto; margin-left: 44px; }
 
 
     .cols-snap, .cols-3, .cols-2 { grid-template-columns: 1fr; }
@@ -697,7 +711,7 @@ function irowHTML(r, i, ap, cont) {
     <div>${cellTA(i, "time", r.time, "00:00 ~ 00:00")}</div>
     <div class="c-place">${cellTA(i, "place", r.place, "장소")}<a class="maplink" href="#" data-map="itinerary:${i}" title="지도에서 보기">↗</a></div>
     <div>${cellTA(i, "detail", r.detail, "세부 내용")}</div>
-    <div class="c-cost">${cellTA(i, "cost", r.cost, "예: 공항버스 : 17,000원")}</div>
+    <div class="c-cost">${cellTA(i, "cost", r.cost, "비용 · 예: 공항버스 17,000원")}</div>
     <div class="c-x"><button class="del" type="button" data-del="itinerary" data-row="${i}" title="삭제" aria-label="일정 삭제">×</button></div>
   </div>`;
 }
@@ -723,16 +737,15 @@ function expMobileHTML() {
       <div class="eday-h"><span>${label}</span><b data-esum="${k}"></b></div>
       ${groups[k].map(({ r, i }) => {
         const a = `data-tbl="expenses" data-row="${i}"`;
-        return `<div class="erow ${r.note ? "has-note" : ""}" data-rowid="expenses:${i}">
+        // 날짜는 묶음으로 정해지므로 칸을 두지 않음 (날짜 미정 지출만 날짜를 넣을 수 있게 작은 칸 표시)
+        return `<div class="erow" data-rowid="expenses:${i}">
           <div class="e-main">
             <span class="e-cat">${cellHTML("expenses", cat, r, i)}</span>
-            <input type="text" class="e-title" ${a} data-k="title" value="${esc(r.title || "")}" placeholder="내역" aria-label="내역">
-            <input type="text" inputmode="numeric" class="num e-amt" ${a} data-k="amount" value="${r.amount ? num(r.amount) : ""}" placeholder="0" aria-label="금액">
+            ${k ? "" : `<input type="date" class="fld e-date" ${a} data-k="date" value="" aria-label="날짜 정하기">`}
+            <input type="text" class="fld e-title" ${a} data-k="title" value="${esc(r.title || "")}" placeholder="내역" aria-label="내역">
+            <input type="text" class="fld e-note" ${a} data-k="note" value="${esc(r.note || "")}" placeholder="비고" aria-label="비고">
+            <input type="text" inputmode="numeric" class="fld num e-amt" ${a} data-k="amount" value="${r.amount ? num(r.amount) : ""}" placeholder="0" aria-label="금액">
             <button class="del" type="button" data-del="expenses" data-row="${i}" title="삭제" aria-label="지출 삭제">×</button>
-          </div>
-          <div class="e-sub">
-            <input type="date" ${a} data-k="date" value="${esc(r.date || "")}" aria-label="날짜">
-            <input type="text" ${a} data-k="note" value="${esc(r.note || "")}" placeholder="비고" aria-label="비고">
           </div>
         </div>`;
       }).join("")}
@@ -873,7 +886,7 @@ function render() {
     <hr>
 
     <h2 class="hd purple" id="plan">여행 계획${trashBtn("plan")}</h2>
-    <div class="callout purple"><div class="cbody">
+    <div class="callout purple"><div class="cbody tl-center">
       <h3>🗓️ 일정</h3>
       <p class="hint">날짜별로 일정을 적어 보세요. 왼쪽 ⋮⋮ 를 끌어서 순서를 바꾸거나 다른 날짜로 옮길 수 있어요.</p>
       ${itinHTML()}
@@ -881,7 +894,7 @@ function render() {
     <hr>
 
     <h2 class="hd yellow" id="budget">여행 예산${trashBtn("budget")}</h2>
-    <div class="callout green"><div class="cbody">
+    <div class="callout green"><div class="cbody tl-center">
       <h3>💸 지출 기록</h3>
       <p class="hint">모든 지출을 여기에 기록하세요. 카테고리를 고르면 아래에 카테고리별 합계가 자동으로 정리돼요.</p>
       <div class="exp-wrap">${tableHTML("expenses")}<div class="exp-m">${expMobileHTML()}</div></div>
