@@ -605,7 +605,7 @@ function outlineHTML() {
     <div class="callout orange"><div class="cbody">
       <h3>🗺️ 대략적인 일정</h3><hr>
       ${days.map(d => `<div class="ol-row"><span class="ol-day">${d.label}</span>
-        <input data-path="outline.route.${d.i}" value="${esc(O.route[d.i])}" placeholder="예: 도고온천 → 근처 투어 → 돈키호테 쇼핑" aria-label="${d.label} 일정"></div>`).join("")}
+        <input data-path="outline.route.${d.i}" value="${esc(O.route[d.i])}" aria-label="${d.label} 일정"></div>`).join("")}
     </div></div>
     <div class="cols cols-2">
       <div class="callout orange"><div class="cbody">
