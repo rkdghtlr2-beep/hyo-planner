@@ -807,13 +807,13 @@ function todosHTML(path, items, bullet = false) {
 
 /* ===================== 페이지 렌더 ===================== */
 /* ===================== 섹션 비우기 (휴지통) =====================
-   각 섹션의 휴지통을 누르면 그 섹션의 데이터만 처음 상태로 되돌립니다. */
+   각 섹션의 휴지통을 누르면 그 섹션의 데이터만 비웁니다. */
 const CLEAR = {
   snapshot: { name: "스냅샷",               run: () => { Object.assign(S.trip, { dest: "", outFlight: "", inFlight: "" }); } },
   outline:  { name: "큰 틀",                run: () => { S.outline = blank().outline; } },
   plan:     { name: "여행 계획",            run: () => { S.itinerary = []; } },
   budget:   { name: "여행 예산",            run: () => { S.expenses = []; } },
-  pretrip:  { name: "여행 전 체크리스트",    run: () => { S.pretrip = blank().pretrip; } },
+  pretrip:  { name: "여행 전 체크리스트",    run: () => { S.pretrip = [{ text: "" }]; } },
   memo:     { name: "여행 메모",            run: () => { S.memo = blank().memo; } },
 };
 const TRASH_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>`;
