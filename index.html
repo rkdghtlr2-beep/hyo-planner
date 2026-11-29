@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- 휴대폰에서도 PC와 같은 화면을 축소해서 한눈에 보여 줍니다 (두 손가락으로 확대 가능) -->
-<meta name="viewport" content="width=1024, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>여행 계획 대시보드</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
@@ -107,6 +107,8 @@
   .purple { --hl: var(--hd-purple); --cb: var(--bg-purple); }
   .gray   { --hl: var(--hd-gray);   --cb: var(--bg-gray); }
   .callout .db { background: color-mix(in srgb, var(--bg) 70%, transparent); }
+  /* 고정된 첫 칸(경비)도 표의 다른 칸과 같은 색으로 (너무 하얗게 보이지 않도록) */
+  .callout .db .sticky { background: color-mix(in srgb, var(--bg) 70%, var(--cb)); }
 
   .cols { display: grid; gap: 14px; align-items: start; }
   .cols-snap { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -284,6 +286,60 @@
     .cols-snap > :first-child { grid-column: 1 / -1; }
   }
   @media (max-width: 700px) {
+    /* 휴대폰: 글자를 키우고 (16px 미만이면 아이폰이 입력할 때 화면을 확대함) */
+    body { font-size: 16px; }
+    input:not(.page-title), select, textarea { font-size: 16px !important; }
+    h2.hd { font-size: 21px; }
+    .page { padding-left: 14px; padding-right: 14px; }
+
+    /* 일정표 → 카드형: [구분·시간 / 장소 / 세부 내용 / 예상 비용] 을 세로로 */
+    .itab { overflow: visible; }
+    .ihead { display: none !important; }
+    .irow {
+      grid-template-columns: 22px 52px minmax(0, 1fr) 32px;
+      grid-template-areas: "drag ampm time del" "drag place place place" "drag detail detail detail" "drag cost cost cost";
+      border-top: 1px solid var(--line);
+    }
+    .ibody .irow:first-child { border-top: 0; }
+    .irow > div { border: 0 !important; justify-content: flex-start; }
+    .irow > :nth-child(1) { grid-area: drag; justify-content: center; }
+    .irow > :nth-child(2) { grid-area: ampm; justify-content: center; border-radius: 4px; margin: 6px 0; }
+    .irow > :nth-child(3) { grid-area: time; }
+    .irow > :nth-child(4) { grid-area: place; }
+    .irow > :nth-child(5) { grid-area: detail; }
+    .irow > :nth-child(6) { grid-area: cost; }
+    .irow > :nth-child(7) { grid-area: del; justify-content: center; }
+    .irow textarea { text-align: left; padding: 6px 8px; }
+    .irow > :nth-child(3) textarea { font-weight: 700; }
+    .irow > :nth-child(6) textarea { font-size: 15px !important; color: var(--text-2); }
+    .irow.cont .c-ampm, .irow .c-ampm:empty { background: transparent; }
+
+    /* 맨 위 여행 날짜: '여행 일정' 한 줄, 날짜 두 칸은 다음 줄에 나란히 */
+    .trip-dates > span:first-child { flex-basis: 100%; }
+    .trip-dates input[type=date] { width: 9.2em; }
+
+    /* 지출 기록 → 카드형: 경비 / 금액·날짜 / 카테고리 / 비고 */
+    .db { overflow: visible; }
+    .db table, .db tbody { display: block; width: 100%; }
+    .db thead { display: none; }
+    .db tr[data-rowid] { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); padding: 4px 0; }
+    .db tr[data-rowid] td { display: flex; flex-direction: column; align-items: stretch; height: auto; border: 0; overflow: visible; }
+    .db tr[data-rowid] td::before { content: attr(data-label); font-size: 12px; color: var(--text-2); padding: 4px 8px 0; }
+    .db tr[data-rowid] td.t-title, .db tr[data-rowid] td.has-del { grid-column: 1 / -1; }
+    .db tr[data-rowid] td.t-title::before { display: none; }
+    .db tr[data-rowid] td.t-title input { font-size: 17px !important; }
+    .db .sticky { position: static; }
+    .db td > input[type=text], .db td > input[type=date] { height: 36px; }
+    .db td.t-money input { text-align: left; }
+    .db select.pill { align-self: flex-start; margin: 4px 8px; }
+    .db td.has-del > .del { top: 2px; transform: none; }
+    .db tr.addrow, .db tr.calc { display: flex; }
+    .db tr.addrow td { flex: 1; border: 0; }
+    .db tr.calc td { border: 0; }
+    .db tr.calc td:empty { display: none; }
+    .db tr.calc td:first-child { flex: 1; }
+    .db tr:hover td { background: transparent; }
+
     .cols-snap, .cols-3, .cols-2 { grid-template-columns: 1fr; }
     .cs-row { grid-template-columns: 76px minmax(0, 1fr) 92px 34px; gap: 6px; }
     .page { padding-top: 24px; }
@@ -565,7 +621,7 @@ function tableHTML(tbl) {
   return `<div class="db"><table>
     <thead><tr>${cols.map((c, ci) => `<th class="${c.type === "title" && ci === 0 ? "sticky" : ""}" style="width:${pct(c.w)}"><span class="ti">${TYPE_ICON[c.type]}</span>${c.label}</th>`).join("")}</tr></thead>
     <tbody>
-      ${rows.map((r, i) => `<tr data-rowid="${tbl}:${i}">${cols.map((c, ci) => `<td class="t-${c.type} ${c.type === "title" && ci === 0 ? "sticky" : ""} ${ci === last ? "has-del" : ""}">${cellHTML(tbl, c, r, i)}${ci === last ? delBtn(i) : ""}</td>`).join("")}</tr>`).join("")}
+      ${rows.map((r, i) => `<tr data-rowid="${tbl}:${i}">${cols.map((c, ci) => `<td class="t-${c.type} ${c.type === "title" && ci === 0 ? "sticky" : ""} ${ci === last ? "has-del" : ""}" data-label="${esc(c.label)}">${cellHTML(tbl, c, r, i)}${ci === last ? delBtn(i) : ""}</td>`).join("")}</tr>`).join("")}
       <tr class="addrow"><td colspan="${span}"><button class="add" type="button" data-add="${tbl}">+ 새로 만들기</button></td></tr>
       <tr class="calc">${cols.map((c, ci) => `<td>${ci === 0 ? `개수 <b>${rows.length}</b>` : c.sum ? `합계 <b data-sum="${tbl}:${c.k}"></b>` : (tbl === "budget" && (c.k === "spent" || c.k === "left")) ? `합계 <b data-sum="${tbl}:${c.k}"></b>` : ""}</td>`).join("")}</tr>
     </tbody></table></div>`;
