@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- 휴대폰에서도 PC와 같은 화면을 축소해서 한눈에 보여 줍니다 (두 손가락으로 확대 가능) -->
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>여행 계획 대시보드</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
@@ -111,6 +111,24 @@
   .callout .db .sticky { background: color-mix(in srgb, var(--bg) 70%, var(--cb)); }
   /* PC에서는 열 제목이 있으니 칸 안내 문구(금액·비고)는 숨기고, 휴대폰에서만 보여줍니다 */
   .db td:not(.t-title) input::placeholder { color: transparent; }
+
+  /* 휴대폰용 일자별 지출 (PC에서는 숨김) */
+  .exp-m { display: none; }
+  .eday { margin-bottom: 14px; }
+  .eday-h { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 4px 6px; border-bottom: 1.5px solid var(--text); font-weight: 700; }
+  .eday-h b { font-variant-numeric: tabular-nums; }
+  .erow { border-bottom: 1px solid var(--line); }
+  .e-main { display: flex; align-items: center; gap: 4px; min-height: 42px; }
+  .e-cat { flex: none; }
+  .e-cat select.pill { margin: 0; padding: 1px 6px; }
+  .e-title { flex: 1; min-width: 0; padding: 6px 4px; text-overflow: ellipsis; }
+  .e-amt { flex: none; width: 76px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; padding: 6px 2px; }
+  .erow .del { opacity: .5; width: 26px; flex: none; }
+  .e-sub { display: none; gap: 6px; padding: 0 0 8px 4px; }
+  .erow:focus-within .e-sub, .erow.has-note .e-sub { display: flex; }
+  .e-sub input { font-size: 13px !important; color: var(--text-2); padding: 3px 4px; min-width: 0; }
+  .e-sub input[type=text] { flex: 1; }
+  .eday .add { margin-top: 2px; }
 
   .cols { display: grid; gap: 14px; align-items: start; }
   .cols-snap { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -294,62 +312,46 @@
     h2.hd { font-size: 21px; }
     .page { padding-left: 14px; padding-right: 14px; }
 
-    /* 일정표 → 2줄 카드: [시간 | 장소] / [세부 내용 | 예상 비용]
-       (오전/오후는 시간에 이미 보이므로 휴대폰에서는 생략) */
-    .itab { overflow: visible; }
+    /* 일정표 → 시간대별 타임라인
+       왼쪽: 시간 · 가운데: 점과 세로선 · 오른쪽: 세부 내용(제목), 그 아래 📍장소 / 비용 */
+    .itab { overflow: visible; border: 0; background: transparent; }
     .ihead { display: none !important; }
     .irow {
-      grid-template-columns: 20px minmax(0, 1fr) minmax(0, 1fr) 28px;
-      grid-template-areas: "drag time place del" "drag detail cost cost";
-      border-top: 1px solid var(--line); padding: 2px 0;
+      grid-template-columns: 14px 62px 22px minmax(0, 1.25fr) minmax(0, 1fr) 26px;
+      grid-template-areas: "drag time dot detail detail del" "drag time dot place cost cost";
+      padding: 0;
     }
-    .ibody .irow:first-child { border-top: 0; }
     .irow > div { border: 0 !important; justify-content: flex-start; align-items: flex-start; }
-    .irow > :nth-child(1) { grid-area: drag; justify-content: center; align-items: center; }
-    .irow > :nth-child(2) { display: none; }
-    .irow > :nth-child(3) { grid-area: time; }
-    .irow > :nth-child(4) { grid-area: place; border-left: 1px dashed var(--line) !important; }
+    .irow > :nth-child(1) { grid-area: drag; justify-content: center; align-items: center; opacity: .3; }
+    /* '오전/오후' 칸을 점·세로선 칸으로 사용 */
+    .irow > .c-ampm { grid-area: dot; font-size: 0 !important; background: none !important; position: relative; align-self: stretch; }
+    .irow > .c-ampm::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1.5px; transform: translateX(-50%); background: var(--line); }
+    .irow > .c-ampm::after { content: ""; position: absolute; left: 50%; top: 13px; width: 9px; height: 9px; transform: translateX(-50%); border-radius: 50%; background: var(--text); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cb, var(--bg)) 100%, transparent); }
+    .ibody .irow:first-child > .c-ampm::before { top: 14px; }
+    .ibody .irow:last-child > .c-ampm::before { bottom: auto; height: 14px; }
+    .ibody .irow:only-child > .c-ampm::before { display: none; }
+    .irow > :nth-child(3) { grid-area: time; justify-content: flex-end; }
+    .irow > :nth-child(4) { grid-area: place; }
     .irow > :nth-child(5) { grid-area: detail; }
-    .irow > :nth-child(6) { grid-area: cost; border-left: 1px dashed var(--line) !important; }
-    .irow > :nth-child(7) { grid-area: del; justify-content: center; align-items: center; }
+    .irow > :nth-child(6) { grid-area: cost; }
+    .irow > :nth-child(7) { grid-area: del; justify-content: center; }
     .irow textarea { text-align: left; padding: 6px 6px; }
-    .irow > :nth-child(3) textarea { font-weight: 700; }
-    .irow > :nth-child(5) textarea, .irow > :nth-child(6) textarea { font-size: 15px !important; }
-    .irow > :nth-child(6) textarea { color: var(--text-2); }
+    .irow > :nth-child(3) textarea { text-align: right; font-size: 14px !important; font-weight: 600; color: var(--text-2); padding: 7px 2px; line-height: 1.35; }
+    .irow > :nth-child(5) textarea { font-weight: 600; padding-top: 7px; }
+    /* 장소는 회색 알약 모양, 비용은 작은 회색 글씨 */
+    .irow > :nth-child(4) textarea { font-size: 13px !important; background: var(--tag-gray); border-radius: 99px; padding: 2px 10px; margin: 0 0 10px 4px; width: auto; max-width: calc(100% - 4px); }
+    .irow > :nth-child(4) textarea:placeholder-shown { background: transparent; padding-left: 6px; }
+    .irow > :nth-child(6) textarea { font-size: 13px !important; color: var(--text-2); padding: 2px 6px; margin-bottom: 10px; }
+    .irow > :nth-child(6) textarea:not(:focus)::placeholder { color: transparent; }
+    .irow .maplink { top: -2px; }
 
     /* 맨 위 여행 날짜: '여행 일정' 한 줄, 날짜 두 칸은 다음 줄에 나란히 */
     .trip-dates > span:first-child { flex-basis: 100%; }
     .trip-dates input[type=date] { width: 9.2em; }
 
-    /* 지출 기록 → 2줄 카드: [경비 | 금액] / [날짜 | 카테고리 | 비고] */
-    .db { overflow: visible; }
-    .db table, .db tbody { display: block; width: 100%; }
-    .db thead { display: none; }
-    .db tr[data-rowid] {
-      display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .9fr) minmax(0, 1fr);
-      grid-template-areas: "t t a" "d c n"; position: relative; padding: 4px 28px 4px 0; border-bottom: 1px solid var(--line);
-    }
-    .db tr[data-rowid] td { display: flex; align-items: center; height: auto; border: 0; overflow: visible; min-width: 0; }
-    .db tr[data-rowid] td.t-title { grid-area: t; }
-    .db tr[data-rowid] td.t-money { grid-area: a; }
-    .db tr[data-rowid] td.t-date { grid-area: d; }
-    .db tr[data-rowid] td.t-budgetcat { grid-area: c; }
-    .db tr[data-rowid] td.has-del { grid-area: n; position: static; }
-    .db tr[data-rowid] td.t-title input { font-size: 17px !important; }
-    .db tr[data-rowid] td.t-money input { text-align: right; font-weight: 700; }
-    .db tr[data-rowid] td:not(.t-title) input::placeholder { color: var(--text-2); }
-    .db .sticky { position: static; }
-    .db td > input[type=text], .db td > input[type=date] { height: 36px; }
-    .db td.t-date input { font-size: 14px !important; color: var(--text-2); padding: 0 4px; }
-    .db select.pill { margin: 4px; max-width: 100%; }
-    .db td.has-del > input { padding-right: 8px; }
-    .db td.has-del > .del { top: 6px; right: 0; transform: none; }
-    .db tr.addrow, .db tr.calc { display: flex; }
-    .db tr.addrow td { flex: 1; border: 0; }
-    .db tr.calc td { border: 0; }
-    .db tr.calc td:empty { display: none; }
-    .db tr.calc td:first-child { flex: 1; }
-    .db tr:hover td { background: transparent; }
+    /* 지출 기록 → 일자별 묶음 (PC용 표 대신 휴대폰용 목록을 보여줌) */
+    .exp-wrap > .db { display: none; }
+    .exp-m { display: block; }
 
     .cols-snap, .cols-3, .cols-2 { grid-template-columns: 1fr; }
     .cs-row { grid-template-columns: 76px minmax(0, 1fr) 92px 34px; gap: 6px; }
@@ -688,6 +690,45 @@ function irowHTML(r, i, ap, cont) {
   </div>`;
 }
 
+/* ===================== 지출 기록 (휴대폰용: 일자별 묶음) =====================
+   날짜별로 묶고 날짜마다 소계를 보여줍니다. 한 줄 = [카테고리 | 내역 | 금액 | ×]
+   줄을 누르고 있는 동안(입력 중)에만 아래에 날짜·비고 칸이 나타납니다. */
+function expMobileHTML() {
+  const cat = COLS.expenses.find(c => c.k === "cat");
+  const groups = {};
+  S.expenses.forEach((r, i) => { const k = isDate(r.date) ? r.date : ""; (groups[k] ||= []).push({ r, i }); });
+  // 여행 날짜는 지출이 없어도 묶음을 보여줍니다
+  if (isDate(S.trip.start)) for (let i = 0; i < Math.min(tripLen(), 60); i++) {
+    const d = toD(S.trip.start); d.setDate(d.getDate() + i); groups[ymd(d)] ||= [];
+  }
+  const keys = Object.keys(groups).filter(Boolean).sort();
+  if (groups[""] && groups[""].length) keys.push("");
+  if (!keys.length) keys.push("");
+  return keys.map(k => {
+    const d = k ? toD(k) : null;
+    const label = d ? `${k} (${WK[d.getDay()]})` : "날짜 미정";
+    return `<div class="eday">
+      <div class="eday-h"><span>${label}</span><b data-esum="${k}"></b></div>
+      ${groups[k].map(({ r, i }) => {
+        const a = `data-tbl="expenses" data-row="${i}"`;
+        return `<div class="erow ${r.note ? "has-note" : ""}" data-rowid="expenses:${i}">
+          <div class="e-main">
+            <span class="e-cat">${cellHTML("expenses", cat, r, i)}</span>
+            <input type="text" class="e-title" ${a} data-k="title" value="${esc(r.title || "")}" placeholder="내역" aria-label="내역">
+            <input type="text" inputmode="numeric" class="num e-amt" ${a} data-k="amount" value="${r.amount ? num(r.amount) : ""}" placeholder="0" aria-label="금액">
+            <button class="del" type="button" data-del="expenses" data-row="${i}" title="삭제" aria-label="지출 삭제">×</button>
+          </div>
+          <div class="e-sub">
+            <input type="date" ${a} data-k="date" value="${esc(r.date || "")}" aria-label="날짜">
+            <input type="text" ${a} data-k="note" value="${esc(r.note || "")}" placeholder="비고" aria-label="비고">
+          </div>
+        </div>`;
+      }).join("")}
+      <button class="add" type="button" data-add="expenses" data-preset-date="${k}">+ 지출 추가</button>
+    </div>`;
+  }).join("");
+}
+
 function itinHTML() {
   const groups = dayOptions().map(d => ({ ...d, rows: [] }));
   const none = { v: "", label: "날짜 미정", c: "gray", rows: [] };
@@ -831,7 +872,7 @@ function render() {
     <div class="callout green"><div class="cbody">
       <h3>💸 지출 기록</h3>
       <p class="hint">모든 지출을 여기에 기록하세요. 카테고리를 고르면 아래에 카테고리별 합계가 자동으로 정리돼요.</p>
-      ${tableHTML("expenses")}
+      <div class="exp-wrap">${tableHTML("expenses")}<div class="exp-m">${expMobileHTML()}</div></div>
       <div class="catsum-box">
         <h4>📊 카테고리별 지출</h4>
         <div data-calc="catsum"></div>
@@ -891,6 +932,12 @@ function refresh() {
     el.classList.toggle("neg", v < 0);
   });
 
+  // 휴대폰용 일자별 지출 소계
+  $$("[data-esum]").forEach(el => {
+    const k = el.dataset.esum;
+    el.textContent = num(sum(S.expenses.filter(r => (isDate(r.date) ? r.date : "") === k), "amount"));
+  });
+
   // 카테고리별 지출
   $$('[data-calc="catsum"]').forEach(el => el.innerHTML = catSummaryHTML());
 }
@@ -925,6 +972,7 @@ document.addEventListener("change", e => {
   if (t.classList.contains("num")) { const n = parseNum(t.value); t.value = n ? num(n) : ""; }
   if (d.path === "trip.start" || d.path === "trip.end") rerender();
   if (d.path === "trip.dest") loadWeather();
+  if (d.tbl === "expenses" && d.k === "date") rerender();   // 날짜가 바뀌면 휴대폰용 일자별 묶음을 다시 정리
   if (d.tbl === "itinerary" && d.k === "time") {   // 시간 형식 정리 후 오전/오후 구분 다시 계산
     const v = fmtTime(t.value);
     if (v !== S.itinerary[+d.row].time) { S.itinerary[+d.row].time = v; save(); }
@@ -971,6 +1019,7 @@ document.addEventListener("click", e => {
   if (add) {
     const tbl = add.dataset.add, row = NEW_ROW[tbl]();
     if (add.dataset.presetDay) row.day = add.dataset.presetDay;
+    if (add.dataset.presetDate) row.date = add.dataset.presetDate;
     S[tbl].push(row); save(); rerender();
     focusRow(tbl, S[tbl].length - 1);
     return;
@@ -1004,7 +1053,8 @@ document.addEventListener("click", e => {
 });
 
 function focusRow(tbl, i) {
-  const tr = $(`[data-rowid="${tbl}:${i}"]`); if (!tr) return;
+  // PC용 표와 휴대폰용 목록 중 지금 화면에 보이는 쪽을 찾습니다
+  const tr = $$(`[data-rowid="${tbl}:${i}"]`).find(x => x.offsetParent !== null); if (!tr) return;
   tr.scrollIntoView({ block: "center" });
   const inp = tr.querySelector(".t-title input, textarea"); if (inp) inp.focus({ preventScroll: true });
 }
