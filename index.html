@@ -148,7 +148,10 @@
   .db td.t-calc { padding: 0 8px; color: var(--text-2); white-space: nowrap; }
   .db td.t-icon input { text-align: center; }
   .db .sticky { position: sticky; left: 0; background: var(--bg); z-index: 1; }
-  .db td.x, .db th.x { width: 30px; border-right: 0; }
+  .db td.has-del { position: relative; }
+  .db td.has-del > input { padding-right: 28px; }
+  .db td.has-del > .del { position: absolute; top: 50%; right: 0; transform: translateY(-50%); width: 28px; opacity: .55; }
+  .db td.has-del > .del:hover { opacity: 1; }
   .del { background: none; border: 0; color: var(--text-2); opacity: 0; width: 30px; height: 34px; font-size: 16px; }
   tr:hover .del, .todo:hover .del, .del:focus { opacity: .7; }
   .del:hover { opacity: 1; color: var(--fg-red); }
@@ -465,17 +468,19 @@ function cellHTML(tbl, col, r, i) {
 
 function tableHTML(tbl) {
   const cols = COLS[tbl], rows = S[tbl];
-  const span = cols.length + 1;
+  const span = cols.length;
   // 칸 너비를 비율로 바꿔서 표가 화면 폭 안에 모두 들어가게 합니다
-  const total = cols.reduce((a, c) => a + c.w, 0) + 30;
+  const total = cols.reduce((a, c) => a + c.w, 0);
   const pct = w => (w / total * 100).toFixed(2) + "%";
+  const last = cols.length - 1;
+  // 삭제(×) 버튼은 별도 칸 없이 마지막 칸 오른쪽 끝에 겹쳐서 표시합니다 (일정표와 동일)
+  const delBtn = i => `<button class="del" type="button" data-del="${tbl}" data-row="${i}" title="삭제" aria-label="행 삭제">×</button>`;
   return `<div class="db"><table>
-    <thead><tr>${cols.map((c, ci) => `<th class="${c.type === "title" && ci === 0 ? "sticky" : ""}" style="width:${pct(c.w)}"><span class="ti">${TYPE_ICON[c.type]}</span>${c.label}</th>`).join("")}<th class="x" style="width:${pct(30)}"></th></tr></thead>
+    <thead><tr>${cols.map((c, ci) => `<th class="${c.type === "title" && ci === 0 ? "sticky" : ""}" style="width:${pct(c.w)}"><span class="ti">${TYPE_ICON[c.type]}</span>${c.label}</th>`).join("")}</tr></thead>
     <tbody>
-      ${rows.map((r, i) => `<tr data-rowid="${tbl}:${i}">${cols.map((c, ci) => `<td class="t-${c.type} ${c.type === "title" && ci === 0 ? "sticky" : ""}">${cellHTML(tbl, c, r, i)}</td>`).join("")}
-        <td class="x"><button class="del" type="button" data-del="${tbl}" data-row="${i}" title="삭제" aria-label="행 삭제">×</button></td></tr>`).join("")}
+      ${rows.map((r, i) => `<tr data-rowid="${tbl}:${i}">${cols.map((c, ci) => `<td class="t-${c.type} ${c.type === "title" && ci === 0 ? "sticky" : ""} ${ci === last ? "has-del" : ""}">${cellHTML(tbl, c, r, i)}${ci === last ? delBtn(i) : ""}</td>`).join("")}</tr>`).join("")}
       <tr class="addrow"><td colspan="${span}"><button class="add" type="button" data-add="${tbl}">+ 새로 만들기</button></td></tr>
-      <tr class="calc">${cols.map((c, ci) => `<td>${ci === 0 ? `개수 <b>${rows.length}</b>` : c.sum ? `합계 <b data-sum="${tbl}:${c.k}"></b>` : (tbl === "budget" && (c.k === "spent" || c.k === "left")) ? `합계 <b data-sum="${tbl}:${c.k}"></b>` : ""}</td>`).join("")}<td></td></tr>
+      <tr class="calc">${cols.map((c, ci) => `<td>${ci === 0 ? `개수 <b>${rows.length}</b>` : c.sum ? `합계 <b data-sum="${tbl}:${c.k}"></b>` : (tbl === "budget" && (c.k === "spent" || c.k === "left")) ? `합계 <b data-sum="${tbl}:${c.k}"></b>` : ""}</td>`).join("")}</tr>
     </tbody></table></div>`;
 }
 
