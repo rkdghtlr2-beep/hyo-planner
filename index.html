@@ -109,6 +109,8 @@
   .callout .db { background: color-mix(in srgb, var(--bg) 70%, transparent); }
   /* 고정된 첫 칸(경비)도 표의 다른 칸과 같은 색으로 (너무 하얗게 보이지 않도록) */
   .callout .db .sticky { background: color-mix(in srgb, var(--bg) 70%, var(--cb)); }
+  /* PC에서는 열 제목이 있으니 칸 안내 문구(금액·비고)는 숨기고, 휴대폰에서만 보여줍니다 */
+  .db td:not(.t-title) input::placeholder { color: transparent; }
 
   .cols { display: grid; gap: 14px; align-items: start; }
   .cols-snap { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -292,47 +294,56 @@
     h2.hd { font-size: 21px; }
     .page { padding-left: 14px; padding-right: 14px; }
 
-    /* 일정표 → 카드형: [구분·시간 / 장소 / 세부 내용 / 예상 비용] 을 세로로 */
+    /* 일정표 → 2줄 카드: [시간 | 장소] / [세부 내용 | 예상 비용]
+       (오전/오후는 시간에 이미 보이므로 휴대폰에서는 생략) */
     .itab { overflow: visible; }
     .ihead { display: none !important; }
     .irow {
-      grid-template-columns: 22px 52px minmax(0, 1fr) 32px;
-      grid-template-areas: "drag ampm time del" "drag place place place" "drag detail detail detail" "drag cost cost cost";
-      border-top: 1px solid var(--line);
+      grid-template-columns: 20px minmax(0, 1fr) minmax(0, 1fr) 28px;
+      grid-template-areas: "drag time place del" "drag detail cost cost";
+      border-top: 1px solid var(--line); padding: 2px 0;
     }
     .ibody .irow:first-child { border-top: 0; }
-    .irow > div { border: 0 !important; justify-content: flex-start; }
-    .irow > :nth-child(1) { grid-area: drag; justify-content: center; }
-    .irow > :nth-child(2) { grid-area: ampm; justify-content: center; border-radius: 4px; margin: 6px 0; }
+    .irow > div { border: 0 !important; justify-content: flex-start; align-items: flex-start; }
+    .irow > :nth-child(1) { grid-area: drag; justify-content: center; align-items: center; }
+    .irow > :nth-child(2) { display: none; }
     .irow > :nth-child(3) { grid-area: time; }
-    .irow > :nth-child(4) { grid-area: place; }
+    .irow > :nth-child(4) { grid-area: place; border-left: 1px dashed var(--line) !important; }
     .irow > :nth-child(5) { grid-area: detail; }
-    .irow > :nth-child(6) { grid-area: cost; }
-    .irow > :nth-child(7) { grid-area: del; justify-content: center; }
-    .irow textarea { text-align: left; padding: 6px 8px; }
+    .irow > :nth-child(6) { grid-area: cost; border-left: 1px dashed var(--line) !important; }
+    .irow > :nth-child(7) { grid-area: del; justify-content: center; align-items: center; }
+    .irow textarea { text-align: left; padding: 6px 6px; }
     .irow > :nth-child(3) textarea { font-weight: 700; }
-    .irow > :nth-child(6) textarea { font-size: 15px !important; color: var(--text-2); }
-    .irow.cont .c-ampm, .irow .c-ampm:empty { background: transparent; }
+    .irow > :nth-child(5) textarea, .irow > :nth-child(6) textarea { font-size: 15px !important; }
+    .irow > :nth-child(6) textarea { color: var(--text-2); }
 
     /* 맨 위 여행 날짜: '여행 일정' 한 줄, 날짜 두 칸은 다음 줄에 나란히 */
     .trip-dates > span:first-child { flex-basis: 100%; }
     .trip-dates input[type=date] { width: 9.2em; }
 
-    /* 지출 기록 → 카드형: 경비 / 금액·날짜 / 카테고리 / 비고 */
+    /* 지출 기록 → 2줄 카드: [경비 | 금액] / [날짜 | 카테고리 | 비고] */
     .db { overflow: visible; }
     .db table, .db tbody { display: block; width: 100%; }
     .db thead { display: none; }
-    .db tr[data-rowid] { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); padding: 4px 0; }
-    .db tr[data-rowid] td { display: flex; flex-direction: column; align-items: stretch; height: auto; border: 0; overflow: visible; }
-    .db tr[data-rowid] td::before { content: attr(data-label); font-size: 12px; color: var(--text-2); padding: 4px 8px 0; }
-    .db tr[data-rowid] td.t-title, .db tr[data-rowid] td.has-del { grid-column: 1 / -1; }
-    .db tr[data-rowid] td.t-title::before { display: none; }
+    .db tr[data-rowid] {
+      display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .9fr) minmax(0, 1fr);
+      grid-template-areas: "t t a" "d c n"; position: relative; padding: 4px 28px 4px 0; border-bottom: 1px solid var(--line);
+    }
+    .db tr[data-rowid] td { display: flex; align-items: center; height: auto; border: 0; overflow: visible; min-width: 0; }
+    .db tr[data-rowid] td.t-title { grid-area: t; }
+    .db tr[data-rowid] td.t-money { grid-area: a; }
+    .db tr[data-rowid] td.t-date { grid-area: d; }
+    .db tr[data-rowid] td.t-budgetcat { grid-area: c; }
+    .db tr[data-rowid] td.has-del { grid-area: n; position: static; }
     .db tr[data-rowid] td.t-title input { font-size: 17px !important; }
+    .db tr[data-rowid] td.t-money input { text-align: right; font-weight: 700; }
+    .db tr[data-rowid] td:not(.t-title) input::placeholder { color: var(--text-2); }
     .db .sticky { position: static; }
     .db td > input[type=text], .db td > input[type=date] { height: 36px; }
-    .db td.t-money input { text-align: left; }
-    .db select.pill { align-self: flex-start; margin: 4px 8px; }
-    .db td.has-del > .del { top: 2px; transform: none; }
+    .db td.t-date input { font-size: 14px !important; color: var(--text-2); padding: 0 4px; }
+    .db select.pill { margin: 4px; max-width: 100%; }
+    .db td.has-del > input { padding-right: 8px; }
+    .db td.has-del > .del { top: 6px; right: 0; transform: none; }
     .db tr.addrow, .db tr.calc { display: flex; }
     .db tr.addrow td { flex: 1; border: 0; }
     .db tr.calc td { border: 0; }
@@ -600,12 +611,12 @@ function cellHTML(tbl, col, r, i) {
   switch (col.type) {
     case "select": case "day": case "budgetcat": return pillHTML(optsFor(col), v, a);
     case "check": return `<input type="checkbox" ${a} ${v ? "checked" : ""}>`;
-    case "money": return `<input type="text" inputmode="numeric" class="num" placeholder="" ${a} value="${v ? num(v) : ""}">`;
+    case "money": return `<input type="text" inputmode="numeric" class="num" placeholder="${esc(col.label)}" ${a} value="${v ? num(v) : ""}">`;
     case "date":  return `<input type="date" ${a} value="${esc(v || "")}">`;
     case "time":  return `<input type="time" ${a} value="${esc(v || "")}">`;
     case "calc":  return `<span data-calc="${tbl}:${col.k}:${i}"></span>`;
     case "place": return `<div class="cellwrap"><input type="text" ${a} value="${esc(v || "")}"><a class="maplink" href="#" data-map="${tbl}:${i}" title="지도에서 보기">↗</a></div>`;
-    default:      return `<input type="text" ${a} value="${esc(v || "")}" placeholder="${col.type === "title" ? esc(col.ph || "") : ""}">`;
+    default:      return `<input type="text" ${a} value="${esc(v || "")}" placeholder="${esc(col.type === "title" ? col.ph || "" : col.label)}">`;
   }
 }
 
