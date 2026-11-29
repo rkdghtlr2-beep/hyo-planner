@@ -326,7 +326,7 @@
   .tl-mode .ibody .irow:first-child > .c-ampm::before { top: 18px; }
   .tl-mode .ibody .irow:last-child > .c-ampm::before { bottom: auto; height: 18px; }
   .tl-mode .ibody .irow:only-child > .c-ampm::before { display: none; }
-  .tl-mode .irow > :nth-child(3) { grid-area: time; justify-content: flex-end; }
+  .tl-mode .irow > :nth-child(3) { grid-area: time; justify-content: center; }
   .tl-mode .irow > :nth-child(4) { grid-area: place; }
   .tl-mode .irow > :nth-child(5) { grid-area: detail; }
   .tl-mode .irow > :nth-child(6) { grid-area: cost; }
@@ -337,7 +337,7 @@
     border: 1px solid var(--line); border-radius: 6px; background: color-mix(in srgb, var(--bg) 70%, transparent);
   }
   .tl-mode .irow textarea:focus { border-color: color-mix(in srgb, var(--text-2) 45%, transparent); }
-  .tl-mode .irow > :nth-child(3) textarea { text-align: right; font-weight: 600; color: var(--text-2); padding: 5px 4px; margin: 4px 2px; width: calc(100% - 4px); line-height: 1.35; font-size: 13px !important; letter-spacing: -0.02em; }
+  .tl-mode .irow > :nth-child(3) textarea { text-align: center; font-weight: 600; color: var(--text-2); padding: 5px 4px; margin: 4px 2px; width: calc(100% - 4px); line-height: 1.35; font-size: 13px !important; letter-spacing: -0.02em; }
   .tl-mode .irow > :nth-child(5) textarea { font-weight: 600; }
   /* 장소는 알약 모양(입력되면 회색 배경), 비용은 작은 회색 글씨 */
   .tl-mode .irow > :nth-child(4) textarea { font-size: 13px !important; border-radius: 14px; padding: 3px 12px; margin-bottom: 12px; }
