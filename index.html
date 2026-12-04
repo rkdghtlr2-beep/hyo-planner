@@ -290,8 +290,8 @@
   .todo.done input[type=text], .todo.done .rt { text-decoration: line-through; color: var(--text-2); }
   .todo .del { width: 24px; height: 26px; }
   .todo .bullet { width: 16px; text-align: center; color: var(--text-2); flex: none; }
-  /* 일자별 확인사항: 점(•)을 잡고 끌면 다른 일차로도 옮길 수 있음 */
-  .ol-list .bullet { cursor: grab; touch-action: none; user-select: none; padding: 4px 0; }
+  /* 일자별 확인사항·메모: 점(•)을 잡고 끌어서 순서 바꾸기 (확인사항은 다른 일차로도) */
+  .ol-list .bullet, .memo-list .bullet { cursor: grab; touch-action: none; user-select: none; padding: 4px 0; }
   .ol-list { min-height: 8px; }
   .memo-head { color: var(--text-2); font-size: 14px; margin: 0; }
   .count { font-size: 12px; color: var(--text-2); font-weight: 400; margin-left: 6px; }
@@ -833,6 +833,15 @@ function setupDrag() {
       Object.assign(C, next); save(); rerender();
     },
   }));
+  // 메모: 점(•)을 잡고 끌어서 순서 바꾸기
+  $$(".memo-list").forEach(el => Sortable.create(el, {
+    handle: ".bullet", draggable: ".todo", animation: 150, ghostClass: "drag-ghost", fallbackOnBody: true,
+    onEnd: () => {
+      const old = S.memo;
+      S.memo = [...el.querySelectorAll(".todo [data-list]")].map(t => old[+t.dataset.row]);
+      save(); rerender();
+    },
+  }));
 }
 
 /* ===================== 꾸밀 수 있는 글 칸 (굵게·기울임·밑줄·취소선·글자색·형광펜·링크) =====================
@@ -1117,7 +1126,7 @@ function render() {
     <h2 class="hd gray" id="memo">메모${trashBtn("memo")}</h2>
     <div class="callout gray"><div class="cbody">
       <p class="memo-head">📝 간단한 메모, 링크, 주소 또는 아이디어를 기록하세요.</p><hr>
-      ${todosHTML("memo", S.memo, true)}
+      <div class="memo-list">${todosHTML("memo", S.memo, true)}</div>
     </div></div>
   `;
   $$("#page textarea").forEach(grow);
