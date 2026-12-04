@@ -290,6 +290,10 @@
   .todo.done input[type=text], .todo.done .rt { text-decoration: line-through; color: var(--text-2); }
   .todo .del { width: 24px; height: 26px; }
   .todo .bullet { width: 16px; text-align: center; color: var(--text-2); flex: none; }
+  /* 일자별 확인사항: 점(ㆍ)을 잡고 끌면 다른 일차로도 옮길 수 있음 */
+  .ol-list .bullet { cursor: grab; touch-action: none; width: 22px; height: 28px; line-height: 28px; border-radius: 4px; user-select: none; font-size: 18px; color: var(--text); }
+  .ol-list .bullet:hover { background: var(--hover); color: var(--text); }
+  .ol-list { min-height: 8px; }
   .memo-head { color: var(--text-2); font-size: 14px; margin: 0; }
   .count { font-size: 12px; color: var(--text-2); font-weight: 400; margin-left: 6px; }
 
@@ -636,7 +640,7 @@ function outlineHTML() {
       <div class="callout orange"><div class="cbody">
         <h3>✅ 일자별 확인사항</h3><hr>
         ${days.map(d => `<div class="ol-group"><span class="ol-day">${d.label}</span>
-          ${todosHTML(`outline.checks.${d.i}`, O.checks[d.i])}
+          <div class="ol-list" data-day="${d.i}">${todosHTML(`outline.checks.${d.i}`, O.checks[d.i], true, "확인할 것")}</div>
         </div>`).join("")}
       </div></div>
     </div>`;
@@ -815,6 +819,21 @@ function setupDrag() {
       S.itinerary = out; save(); rerender();
     },
   }));
+  // 일자별 확인사항: 점(•)을 잡고 끌어서 순서 바꾸기, 다른 일차로 옮기기
+  $$(".ol-list").forEach(el => Sortable.create(el, {
+    group: "olchecks", handle: ".bullet", draggable: ".todo", animation: 150,
+    ghostClass: "drag-ghost", fallbackOnBody: true, emptyInsertThreshold: 28,
+    onEnd: () => {
+      const C = S.outline.checks, old = JSON.parse(JSON.stringify(C)), next = {};
+      $$(".ol-list").forEach(list => {
+        next[list.dataset.day] = [...list.querySelectorAll(".todo [data-list]")].map(t => {
+          const day = t.dataset.list.split(".").pop();
+          return old[day][+t.dataset.row];
+        });
+      });
+      Object.assign(C, next); save(); rerender();
+    },
+  }));
 }
 
 /* ===================== 꾸밀 수 있는 글 칸 (굵게·기울임·밑줄·취소선·글자색·형광펜·링크) =====================
@@ -983,10 +1002,10 @@ document.addEventListener("paste", e => {
 });
 
 /* ===================== 체크리스트 ===================== */
-function todosHTML(path, items, bullet = false) {
+function todosHTML(path, items, bullet = false, ph = "") {
   return items.map((it, i) => `<div class="todo ${it.done && !bullet ? "done" : ""}">
       ${bullet ? `<span class="bullet">•</span>` : `<input type="checkbox" data-list="${path}" data-row="${i}" data-k="done" ${it.done ? "checked" : ""} aria-label="완료">`}
-      ${rt(`data-list="${path}" data-row="${i}" data-k="text"`, it.text, bullet ? "리스트" : "할 일")}
+      ${rt(`data-list="${path}" data-row="${i}" data-k="text"`, it.text, ph || (bullet ? "리스트" : "할 일"))}
       <button class="del" type="button" data-del-item="${path}" data-row="${i}" aria-label="삭제">×</button>
     </div>`).join("") + `<button class="add" type="button" data-add-item="${path}">+ 항목 추가</button>`;
 }
