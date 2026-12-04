@@ -635,9 +635,9 @@ function outlineHTML() {
     <div class="cols cols-3">
       <div class="callout orange"><div class="cbody">
         <h3>🏨 숙소</h3><hr>
-        ${days.map(d => `<div class="ol-group"><span class="ol-day">${d.label}</span>
-          <div class="ol-stay">${rt(`data-path="outline.stays.${d.i}" aria-label="${d.label} 숙소"`, O.stays[d.i], "숙소 이름 / 주소", "", true)}</div>
-        </div>`).join("")}
+        ${(days.length > 1 ? days.slice(0, -1).map(d => `<div class="ol-group"><span class="ol-day">${d.label.replace("일차", "박")}</span>
+          <div class="ol-stay">${rt(`data-path="outline.stays.${d.i}" aria-label="${d.label.replace("일차", "박")} 숙소"`, O.stays[d.i], "숙소 이름 / 주소", "", true)}</div>
+        </div>`).join("") : `<p class="cs-empty">당일치기라 숙소가 없어요</p>`)}
       </div></div>
       <div class="callout orange"><div class="cbody">
         <h3>🍽️ 식사</h3><hr>
