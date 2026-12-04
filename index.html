@@ -311,12 +311,13 @@
   .ol-meal input, .ol-meal .rt { flex: 1; padding: 3px 4px; }
 
   /* 숙소 */
-  .brown { --hl: var(--hd-brown); --cb: var(--bg-brown); }
+  .pink { --hl: var(--hd-pink); --cb: var(--bg-pink); }
   .stay-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
-  .stay-grid > .callout { margin: 0; }
+  .stay-card { background: color-mix(in srgb, var(--bg) 75%, transparent); border-radius: 6px; padding: 14px 16px; min-width: 0; }
+  .stay-card hr { margin: 8px 0 10px; border-color: color-mix(in srgb, var(--text) 12%, transparent); }
   .stay-day { padding: 4px 0 6px; }
   .stay-day + .stay-day { margin-top: 6px; padding-top: 12px; border-top: 1px dashed color-mix(in srgb, var(--text) 14%, transparent); }
-  .stay-tag { background: var(--tag-brown); margin: 0 0 8px; }
+  .stay-tag { background: var(--tag-pink); margin: 0 0 8px; }
   .stay-day .stay-grid { margin-bottom: 4px; }
   .stay-head { display: flex; align-items: center; gap: 4px; }
   .stay-head .rt { flex: 1; font-size: 17px; font-weight: 700; padding: 2px 4px; }
@@ -702,7 +703,7 @@ function staysHTML() {
       <button class="add" type="button" data-add-stay="${d.i}">+ 숙소 추가</button></div>`;
   }).join("");
   function card(s, i) { return `
-    <div class="callout brown stay-card"><div class="cbody">
+    <div class="stay-card"><div class="cbody">
       <div class="stay-head">${rt(`data-list="stays" data-row="${i}" data-k="name" aria-label="숙소 이름"`, s.name, "숙소 이름")}
         <button class="del" type="button" data-del-stay="${i}" aria-label="숙소 삭제">×</button></div><hr>
       <div class="stay-photos">${STAY_PHOTOS.map(([k, label]) => photoHTML(i, k, label, s.photos[k])).join("")}</div>
@@ -1165,8 +1166,8 @@ function render() {
     ${outlineHTML()}
     <hr>
 
-    <h2 class="hd brown" id="stay">숙소${trashBtn("stay")}</h2>
-    ${staysHTML()}
+    <h2 class="hd pink" id="stay">숙소${trashBtn("stay")}</h2>
+    <div class="callout pink"><div class="cbody">${staysHTML()}</div></div>
     <hr>
 
     <h2 class="hd purple" id="plan">계획${trashBtn("plan")}</h2>
