@@ -452,7 +452,7 @@
 <header class="topbar">
   <div class="crumb" id="crumb">✈️ 여행 계획 대시보드</div>
   <nav class="toc" id="toc">
-    <a href="#snapshot">스냅샷</a><a href="#outline">큰 틀</a><a href="#stay">숙소</a><a href="#plan">계획</a><a href="#budget">예산</a><a href="#memo">메모</a>
+    <a href="#snapshot">스냅샷</a><a href="#outline">큰 틀</a><a href="#pretrip">필수 체크</a><a href="#stay">숙소</a><a href="#plan">계획</a><a href="#budget">예산</a><a href="#memo">메모</a>
   </nav>
   <span class="sync" id="sync" data-state="connecting"></span>
   <details class="menu">
@@ -1091,6 +1091,7 @@ function todosHTML(path, items, bullet = false, ph = "") {
 const CLEAR = {
   snapshot: { name: "스냅샷",               run: () => { Object.assign(S.trip, { dest: "", outFlight: "", inFlight: "" }); } },
   outline:  { name: "큰 틀",                run: () => { S.outline = blank().outline; } },
+  pretrip:  { name: "필수 체크리스트",      run: () => { S.pretrip = [{ text: "" }]; } },
   stay:     { name: "숙소",                run: () => { S.stays = []; } },
   plan:     { name: "계획",            run: () => { S.itinerary = []; } },
   budget:   { name: "예산",            run: () => { S.expenses = []; } },
@@ -1162,6 +1163,12 @@ function render() {
 
     <h2 class="hd orange" id="outline">큰 틀${trashBtn("outline")}</h2>
     ${outlineHTML()}
+    <hr>
+
+    <h2 class="hd yellow" id="pretrip">필수 체크리스트${trashBtn("pretrip")}</h2>
+    <div class="callout yellow"><div class="cbody">
+      ${todosHTML("pretrip", S.pretrip)}
+    </div></div>
     <hr>
 
     <h2 class="hd pink" id="stay">숙소${trashBtn("stay")}</h2>
@@ -1676,7 +1683,7 @@ function observeToc() {
   io = new IntersectionObserver(es => es.forEach(en => {
     if (en.isIntersecting) $$("#toc a").forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + en.target.id));
   }), { rootMargin: "-20% 0px -70% 0px" });
-  ["snapshot", "outline", "stay", "plan", "budget", "memo"].forEach(id => { const el = document.getElementById(id); if (el) io.observe(el); });
+  ["snapshot", "outline", "pretrip", "stay", "plan", "budget", "memo"].forEach(id => { const el = document.getElementById(id); if (el) io.observe(el); });
 }
 
 /* 보기 방식: 휴대폰은 항상 타임라인, PC는 메뉴에서 '타임라인 ↔ 표' 전환 (이 기기에만 저장) */
