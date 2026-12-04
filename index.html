@@ -314,6 +314,10 @@
   .brown { --hl: var(--hd-brown); --cb: var(--bg-brown); }
   .stay-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
   .stay-grid > .callout { margin: 0; }
+  .stay-day { padding: 4px 0 6px; }
+  .stay-day + .stay-day { margin-top: 6px; padding-top: 12px; border-top: 1px dashed color-mix(in srgb, var(--text) 14%, transparent); }
+  .stay-tag { background: var(--tag-brown); margin: 0 0 8px; }
+  .stay-day .stay-grid { margin-bottom: 4px; }
   .stay-head { display: flex; align-items: center; gap: 4px; }
   .stay-head .rt { flex: 1; font-size: 17px; font-weight: 700; padding: 2px 4px; }
   .stay-head .del { opacity: .5; }
@@ -688,7 +692,16 @@ function photoHTML(i, slot, label, id) {
 function staysHTML() {
   const f = (i, k, label, ph, multi = false) =>
     `<div class="prop"><b>${label}</b>${rt(`data-list="stays" data-row="${i}" data-k="${k}" aria-label="${label}"`, S.stays[i][k], ph, "", multi)}</div>`;
-  return `<div class="stay-grid">${S.stays.map((s, i) => `
+  // 묵는 밤 수만큼 일차 틀 (3박 4일 → 1~3일차). 여행이 짧아져 넘치는 숙소는 마지막 일차에 둡니다
+  const days = outlineDays(), nights = days.length > 1 ? days.slice(0, -1) : days, last = nights[nights.length - 1].i;
+  const dayOf = s => Math.min(Math.max(1, +s.day || 1), last);
+  return nights.map(d => {
+    const cards = S.stays.map((s, i) => [s, i]).filter(([s]) => dayOf(s) === d.i);
+    return `<div class="stay-day"><span class="ol-day stay-tag">${d.label}</span>
+      ${cards.length ? `<div class="stay-grid">${cards.map(([s, i]) => card(s, i)).join("")}</div>` : ""}
+      <button class="add" type="button" data-add-stay="${d.i}">+ 숙소 추가</button></div>`;
+  }).join("");
+  function card(s, i) { return `
     <div class="callout brown stay-card"><div class="cbody">
       <div class="stay-head">${rt(`data-list="stays" data-row="${i}" data-k="name" aria-label="숙소 이름"`, s.name, "숙소 이름")}
         <button class="del" type="button" data-del-stay="${i}" aria-label="숙소 삭제">×</button></div><hr>
@@ -696,8 +709,7 @@ function staysHTML() {
       ${f(i, "price", "💰 가격", "예: 1박 12만원 · 총 36만원")}
       ${f(i, "site", "🔗 예약", "예: 아고다 · 예약 링크 붙여넣기")}
       ${f(i, "notes", "✨ 특징", "예: 조식 포함, 주차 무료, 공항까지 20분", true)}
-    </div></div>`).join("")}</div>
-    <button class="add" type="button" data-add-stay>+ 숙소 추가</button>`;
+    </div></div>`; }
 }
 
 /* ===================== 셀 렌더 ===================== */
@@ -1620,8 +1632,9 @@ document.addEventListener("click", e => {
     if (!s || !confirm("이 사진을 지울까요?")) return;
     removePhoto(s.photos[slot]); delete s.photos[slot]; save(); return rerender();
   }
-  if (el.closest?.("[data-add-stay]")) {
-    S.stays.push(NEW_STAY()); save(); rerender();
+  const addStay = el.closest?.("[data-add-stay]");
+  if (addStay) {
+    S.stays.push({ ...NEW_STAY(), day: +addStay.dataset.addStay || 1 }); save(); rerender();
     const nx = $(`[data-list="stays"][data-row="${S.stays.length - 1}"][data-k="name"]`); if (nx) nx.focus({ preventScroll: true });
     return;
   }
