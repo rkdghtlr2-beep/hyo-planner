@@ -634,6 +634,12 @@ function outlineHTML() {
     </div></div>
     <div class="cols cols-3">
       <div class="callout orange"><div class="cbody">
+        <h3>🏨 숙소</h3><hr>
+        ${days.map(d => `<div class="ol-group"><span class="ol-day">${d.label}</span>
+          <div class="ol-stay">${rt(`data-path="outline.stays.${d.i}" aria-label="${d.label} 숙소"`, O.stays[d.i], "숙소 이름 / 주소", "", true)}</div>
+        </div>`).join("")}
+      </div></div>
+      <div class="callout orange"><div class="cbody">
         <h3>🍽️ 식사</h3><hr>
         ${days.map(d => `<div class="ol-group"><span class="ol-day">${d.label}</span>
           ${MEALS.map(([k, name]) => `<div class="ol-meal"><span>${name}</span>
@@ -644,12 +650,6 @@ function outlineHTML() {
         <h3>✅ 일자별 확인사항</h3><hr>
         ${days.map(d => `<div class="ol-group"><span class="ol-day">${d.label}</span>
           <div class="ol-list" data-day="${d.i}">${todosHTML(`outline.checks.${d.i}`, O.checks[d.i], true, "확인할 것")}</div>
-        </div>`).join("")}
-      </div></div>
-      <div class="callout orange"><div class="cbody">
-        <h3>🏨 숙소</h3><hr>
-        ${days.map(d => `<div class="ol-group"><span class="ol-day">${d.label}</span>
-          <div class="ol-stay">${rt(`data-path="outline.stays.${d.i}" aria-label="${d.label} 숙소"`, O.stays[d.i], "숙소 이름 / 주소", "", true)}</div>
         </div>`).join("")}
       </div></div>
     </div>`;
