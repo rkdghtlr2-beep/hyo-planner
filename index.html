@@ -289,7 +289,8 @@
   .todo input[type=text], .todo .rt { flex: 1; padding: 2px 4px; }
   .todo.done input[type=text], .todo.done .rt { text-decoration: line-through; color: var(--text-2); }
   .todo .del { width: 24px; height: 26px; }
-  .todo .bullet { width: 16px; text-align: center; color: var(--text-2); flex: none; }
+  .todo .bullet { width: 12px; text-align: center; color: var(--text-2); flex: none; }
+  .todo:has(.bullet) { gap: 4px; }   /* 점 목록은 점과 글 사이를 좁게 */
   /* 일자별 확인사항·메모: 점(•)을 잡고 끌어서 순서 바꾸기 (확인사항은 다른 일차로도) */
   .ol-list .bullet, .memo-list .bullet { cursor: grab; touch-action: none; user-select: none; padding: 4px 0; }
   .ol-list { min-height: 8px; }
