@@ -686,6 +686,8 @@ function outlineHTML() {
 /* ===================== 숙소 ===================== */
 const STAY_PHOTOS = [["loc", "위치"], ["main", "메인"], ["room", "방"]];
 const NEW_STAY = () => ({ name: "", price: "", site: "", notes: "", photos: {} });
+// 숫자만 있는 가격은 "360,000원" 모양으로 (예전에 글로 적은 가격은 그대로)
+const wonFmt = v => { const d = String(v).replace(/[\s,원]/g, ""); return /^\d+$/.test(d) ? d.replace(/^0+(?=\d)/, "").replace(/\B(?=(\d{3})+(?!\d))/g, ",") + "원" : v; };
 function photoHTML(i, slot, label, id) {
   // 휴대폰은 누르면 사진 고르기, PC는 누른 뒤 Ctrl+V (캡처 바로 붙여넣기) 또는 이미지 끌어다 놓기
   if (!id) return isTouch
@@ -703,18 +705,19 @@ function staysHTML() {
   // 묵는 밤 수만큼 일차 틀 (3박 4일 → 1~3일차). 여행이 짧아져 넘치는 숙소는 마지막 일차에 둡니다
   const days = outlineDays(), nights = days.length > 1 ? days.slice(0, -1) : days, last = nights[nights.length - 1].i;
   const dayOf = s => Math.min(Math.max(1, +s.day || 1), last);
+  // 일차마다 숙소 카드 1장 (없으면 빈 카드를 만들어 둡니다)
+  nights.forEach(d => { if (!S.stays.some(s => dayOf(s) === d.i)) S.stays.push({ ...NEW_STAY(), day: d.i }); });
   return nights.map(d => {
     const cards = S.stays.map((s, i) => [s, i]).filter(([s]) => dayOf(s) === d.i);
     return `<div class="stay-day"><span class="ol-day stay-tag">${d.label}</span>
-      ${cards.length ? `<div class="stay-grid">${cards.map(([s, i]) => card(s, i)).join("")}</div>` : ""}
-      <button class="add" type="button" data-add-stay="${d.i}">+ 숙소 추가</button></div>`;
+      <div class="stay-grid">${cards.map(([s, i]) => card(s, i)).join("")}</div></div>`;
   }).join("");
   function card(s, i) { return `
     <div class="stay-card"><div class="cbody">
       <div class="stay-head">${rt(`data-list="stays" data-row="${i}" data-k="name" aria-label="숙소 이름"`, s.name, "숙소 이름")}
-        <button class="del" type="button" data-del-stay="${i}" aria-label="숙소 삭제">×</button></div><hr>
+        <button class="del" type="button" data-del-stay="${i}" aria-label="숙소 내용 지우기" title="숙소 내용 지우기">×</button></div><hr>
       <div class="stay-photos">${STAY_PHOTOS.map(([k, label]) => photoHTML(i, k, label, s.photos[k])).join("")}</div>
-      ${f(i, "price", "💰 가격", "예: 1박 12만원 · 총 36만원")}
+      <div class="prop"><b>💰 가격</b><input class="won-live" inputmode="numeric" data-list="stays" data-row="${i}" data-k="price" value="${esc(wonFmt(rtPlain(s.price)))}" placeholder="숫자만 입력 · 예: 360000" aria-label="가격"></div>
       ${f(i, "site", "🔗 예약", "예: 아고다 · 예약 링크 붙여넣기")}
       ${f(i, "notes", "✨ 특징", "예: 조식 포함, 주차 무료, 공항까지 20분", true)}
     </div></div>`; }
@@ -1007,6 +1010,8 @@ rtBar.innerHTML = `
   <button type="button" data-pal="foreColor" title="글자색"><span class="rt-a">A</span></button>
   <button type="button" data-pal="hiliteColor" title="형광펜"><span class="rt-hl">A</span></button>
   <span class="rt-sep"></span>
+  <button type="button" data-link title="링크 (Ctrl+K)">🔗</button>
+  <span class="rt-sep"></span>
   <button type="button" data-cmd="removeFormat" title="꾸밈 지우기" style="font-size:13px">지우기</button>
   <div class="rt-pal" hidden></div>`;
 document.body.append(rtBar);
@@ -1042,6 +1047,7 @@ rtBar.addEventListener("mousedown", e => e.preventDefault());
 rtBar.addEventListener("click", e => {
   const btn = e.target.closest("button"); rtPressing = false;
   if (!btn || !rtActive || !rtRange) return;
+  if (btn.hasAttribute("data-link")) return rtLink();
   if (btn.dataset.pal) {   // 색 고르기 칸 열기
     const cmd = btn.dataset.pal, list = cmd === "foreColor" ? RT_COLORS : RT_MARKS;
     const open = !rtPal.hidden && rtPal.dataset.cmd === cmd;
@@ -1064,6 +1070,28 @@ rtBar.addEventListener("click", e => {
   rtPlace();
 });
 document.addEventListener("pointerup", () => setTimeout(() => { rtPressing = false; }, 0));
+
+// 고른 글자에 링크 걸기 (주소를 비우면 링크 풀기)
+function rtLink() {
+  if (!rtActive || !rtRange) return;
+  const el = rtActive, range = rtRange.cloneRange();
+  const cur = (range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement).closest("a");
+  let url = prompt("링크 주소를 넣어 주세요. (비우면 링크가 풀려요)", cur ? cur.getAttribute("href") : "https://");
+  if (url === null) return;
+  url = url.trim();
+  el.focus({ preventScroll: true });
+  const s = getSelection(); s.removeAllRanges(); s.addRange(range);
+  if (!url || url === "https://") document.execCommand("unlink");
+  else {
+    if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+    document.execCommand("createLink", false, url);
+  }
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+  rtHide();
+}
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && e.target.classList?.contains("rt") && !getSelection().isCollapsed) { e.preventDefault(); rtLink(); }
+});
 
 // 링크 누르면 새 탭으로 열기 (글자를 고르는 중이 아닐 때)
 document.addEventListener("click", e => {
@@ -1625,6 +1653,15 @@ async function setPhoto(i, slot, file, box) {
   uploadPhoto(id); removePhoto(old);
 }
 const imageFrom = list => [...(list || [])].map(x => x.getAsFile ? (x.kind === "file" ? x.getAsFile() : null) : x).find(f => f && f.type.startsWith("image/"));
+// 숙소 가격: 숫자만 쳐도 바로 "360,000원" 모양으로 (커서 위치는 그대로)
+document.addEventListener("input", e => {
+  const t = e.target; if (!t.matches?.("input.won-live") || e.isComposing) return;
+  const before = t.value.slice(0, t.selectionStart).replace(/\D/g, "").length;
+  const digits = t.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+  t.value = digits ? digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + "원" : "";
+  let k = 0, p = 0; while (p < t.value.length && k < before) { if (/\d/.test(t.value[p])) k++; p++; }
+  t.setSelectionRange(p, p);
+}, true);
 // 휴대폰: 사진 고르기
 document.addEventListener("change", e => {
   const t = e.target.closest?.("[data-photo-pick]"); if (!t || !t.files[0]) return;
@@ -1672,7 +1709,7 @@ document.addEventListener("click", e => {
   if (sdel) {
     const i = +sdel.dataset.delStay, s = S.stays[i];
     const filled = s && (Object.values(s.photos).some(Boolean) || ["name", "price", "site", "notes"].some(k => s[k]));
-    if (filled && !confirm(`'${rtPlain(s.name) || "이 숙소"}'를 삭제할까요?\n사진도 함께 지워져요.`)) return;
+    if (filled && !confirm(`'${rtPlain(s.name) || "이 숙소"}' 내용을 지울까요?\n사진도 함께 지워져요.`)) return;
     Object.values(s.photos).forEach(removePhoto);
     S.stays.splice(i, 1); save(); return rerender();
   }
