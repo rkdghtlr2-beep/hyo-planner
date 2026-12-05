@@ -601,6 +601,16 @@ const setPath = (p, v) => { const ks = p.split("."), last = ks.pop(); ks.reduce(
 const mapUrl = q => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
 const sum = (arr, k) => arr.reduce((a, r) => a + (Number(r[k]) || 0), 0);
 
+// 날짜 표시 통일: "12/22(화)", 일차는 "[1일차] 12/22(화)", 숙소는 "[1일차] 12/22(화) ~ 12/23(수)"
+const mdw = d => `${d.getMonth() + 1}/${d.getDate()}(${WK[d.getDay()]})`;
+function dayLabel(n, range = false) {
+  let s = `[${n}일차]`;
+  if (isDate(S.trip.start)) {
+    const d = toD(S.trip.start); d.setDate(d.getDate() + n - 1); s += ` ${mdw(d)}`;
+    if (range) { d.setDate(d.getDate() + 1); s += ` ~ ${mdw(d)}`; }
+  }
+  return s;
+}
 function tripLen() {
   const { start, end } = S.trip;
   return isDate(start) && isDate(end) && diff(start, end) >= 0 ? diff(start, end) + 1 : 0;
@@ -608,9 +618,7 @@ function tripLen() {
 function dayOptions() {
   const n = tripLen() || 1, out = [];
   for (let i = 0; i < Math.min(n, 60); i++) {
-    let label = `${i + 1}일차`;
-    if (isDate(S.trip.start)) { const d = toD(S.trip.start); d.setDate(d.getDate() + i); label += ` · ${d.getMonth() + 1}/${d.getDate()} (${WK[d.getDay()]})`; }
-    out.push({ v: `${i + 1}일차`, label, c: DAY_COLORS[i % DAY_COLORS.length] });
+    out.push({ v: `${i + 1}일차`, label: dayLabel(i + 1), c: DAY_COLORS[i % DAY_COLORS.length] });
   }
   return out;
 }
@@ -646,9 +654,7 @@ function catSummaryHTML() {
 function outlineDays() {
   const n = Math.min(tripLen() || 3, 60), out = [];
   for (let i = 1; i <= n; i++) {
-    let label = `${i}일차`;
-    if (isDate(S.trip.start)) { const d = toD(S.trip.start); d.setDate(d.getDate() + i - 1); label += ` · ${d.getMonth() + 1}/${d.getDate()} (${WK[d.getDay()]})`; }
-    out.push({ i, label });
+    out.push({ i, label: dayLabel(i), stayLabel: dayLabel(i, true) });
   }
   return out;
 }
@@ -709,7 +715,7 @@ function staysHTML() {
   nights.forEach(d => { if (!S.stays.some(s => dayOf(s) === d.i)) S.stays.push({ ...NEW_STAY(), day: d.i }); });
   return nights.map(d => {
     const cards = S.stays.map((s, i) => [s, i]).filter(([s]) => dayOf(s) === d.i);
-    return `<div class="stay-day"><span class="ol-day stay-tag">${d.label}</span>
+    return `<div class="stay-day"><span class="ol-day stay-tag">${d.stayLabel}</span>
       <div class="stay-grid">${cards.map(([s, i]) => card(s, i)).join("")}</div></div>`;
   }).join("");
   function card(s, i) { return `
@@ -834,7 +840,8 @@ function expMobileHTML() {
   if (!keys.length) keys.push("");
   return keys.map(k => {
     const d = k ? toD(k) : null;
-    const label = d ? `${k} (${WK[d.getDay()]})` : "날짜 미정";
+    const n = d && isDate(S.trip.start) ? diff(S.trip.start, k) + 1 : 0;
+    const label = d ? (n >= 1 && n <= tripLen() ? dayLabel(n) : mdw(d)) : "날짜 미정";
     return `<div class="eday">
       <div class="eday-h"><span>${label}</span><b data-esum="${k}"></b></div>
       ${(groups[k] || []).map(({ r, i }) => {
@@ -1253,7 +1260,7 @@ function refresh() {
 
   const n = tripLen();
   const set = (sel, txt) => $$(sel).forEach(el => el.textContent = txt);
-  const md = s => { const d = toD(s); return `${d.getMonth() + 1}/${d.getDate()} (${WK[d.getDay()]})`; };
+  const md = s => mdw(toD(s));
   set('[data-calc="duration"]', n ? `${md(S.trip.start)} ~ ${md(S.trip.end)} · ${n}일 (${n - 1}박)` : "위쪽 일정에 날짜를 입력하세요");
 
   let dd = "";
@@ -1463,7 +1470,7 @@ function drawWeather() {
     for (let k = 0; k < Math.min(n, 31); k++) {
       const d = toD(S.trip.start); d.setDate(d.getDate() + k);
       const key = ymd(d), i = WX.daily.time.indexOf(key);
-      const head = `<span>${d.getMonth() + 1}/${d.getDate()} (${WK[d.getDay()]})</span>`;
+      const head = `<span>${mdw(d)}</span>`;
       if (i < 0) { waiting = waiting || key > WX.daily.time[WX.daily.time.length - 1]; days += `<div class="na">${head}<span class="em">·</span><span class="lo">${key < WX.daily.time[0] ? "지난 날" : "예보 전"}</span></div>`; continue; }
       const [e] = WMO[WX.daily.weather_code[i]] || ["🌡️"];
       days += `<div>${head}<span class="em">${e}</span><span class="hi">${Math.round(WX.daily.temperature_2m_max[i])}°</span> <span class="lo">${Math.round(WX.daily.temperature_2m_min[i])}°</span></div>`;
