@@ -330,6 +330,10 @@
   .ph-pick:hover { background: var(--hover); color: var(--text); }
   .ph-pick b { font-size: 20px; font-weight: 400; line-height: 1; }
   .ph-pick input { display: none; }
+  .ph-pick { outline: none; }
+  .ph-pick .ph-on { display: none; }
+  .ph-pick:focus, .ph-pick.drop { border-color: #2383e2; border-style: solid; background: var(--focus); color: var(--text); }
+  .ph-pick:focus .ph-on { display: inline; } .ph-pick:focus .ph-off { display: none; }
   .ph-x { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .45); color: #fff; font-size: 14px; line-height: 1; opacity: 0; }
   .ph:hover .ph-x, .ph-x:focus { opacity: 1; }
   .ph-wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--text-2); }
@@ -683,7 +687,11 @@ function outlineHTML() {
 const STAY_PHOTOS = [["loc", "위치"], ["main", "메인"], ["room", "방"]];
 const NEW_STAY = () => ({ name: "", price: "", site: "", notes: "", photos: {} });
 function photoHTML(i, slot, label, id) {
-  if (!id) return `<div class="ph"><label class="ph-pick"><b>+</b>${label} 사진<input type="file" accept="image/*" data-photo-pick="${i}" data-slot="${slot}"></label></div>`;
+  // 휴대폰은 누르면 사진 고르기, PC는 누른 뒤 Ctrl+V (캡처 바로 붙여넣기) 또는 이미지 끌어다 놓기
+  if (!id) return isTouch
+    ? `<div class="ph"><label class="ph-pick"><b>+</b>${label} 사진<input type="file" accept="image/*" data-photo-pick="${i}" data-slot="${slot}"></label></div>`
+    : `<div class="ph"><div class="ph-pick" tabindex="0" role="button" aria-label="${label} 사진 붙여넣기" data-photo-slot="${i}" data-slot="${slot}">
+        <b>+</b><span class="ph-off">${label} 사진</span><span class="ph-on">Ctrl+V 로 붙여넣기</span></div></div>`;
   const src = PHOTO_CACHE.get(id);
   return `<div class="ph">${src ? `<img src="${src}" alt="${label} 사진" data-zoom>` : `<span class="ph-wait" data-wait="${id}" data-alt="${label} 사진">불러오는 중…</span>`}
     <span class="ph-cap">${label}</span>
@@ -1605,10 +1613,9 @@ function loadPhotos() {
   });
 }
 
-document.addEventListener("change", async e => {
-  const t = e.target.closest?.("[data-photo-pick]"); if (!t || !t.files[0]) return;
-  const i = +t.dataset.photoPick, slot = t.dataset.slot, file = t.files[0];
-  const box = t.closest(".ph"); box.innerHTML = `<span class="ph-wait">사진 줄이는 중…</span>`;
+// 사진 칸에 이미지 넣기 (붙여넣기 · 끌어다 놓기 · 휴대폰 사진 고르기 공통)
+async function setPhoto(i, slot, file, box) {
+  if (box) box.innerHTML = `<span class="ph-wait">사진 줄이는 중…</span>`;
   let data;
   try { data = await shrinkImage(file); } catch { alert("이 사진은 열 수 없어요. 다른 사진(JPG, PNG)을 골라 주세요."); return rerender(); }
   const stay = S.stays[i]; if (!stay) return rerender();
@@ -1616,6 +1623,29 @@ document.addEventListener("change", async e => {
   PHOTO_CACHE.set(id, data); await idbSet(id, { data, up: false });
   stay.photos[slot] = id; save(); rerender();
   uploadPhoto(id); removePhoto(old);
+}
+const imageFrom = list => [...(list || [])].map(x => x.getAsFile ? (x.kind === "file" ? x.getAsFile() : null) : x).find(f => f && f.type.startsWith("image/"));
+// 휴대폰: 사진 고르기
+document.addEventListener("change", e => {
+  const t = e.target.closest?.("[data-photo-pick]"); if (!t || !t.files[0]) return;
+  setPhoto(+t.dataset.photoPick, t.dataset.slot, t.files[0], t.closest(".ph"));
+});
+// PC: 사진 칸을 누른 뒤 Ctrl+V 로 캡처한 이미지 붙여넣기
+document.addEventListener("paste", e => {
+  const t = document.activeElement?.closest?.("[data-photo-slot]"); if (!t) return;
+  e.preventDefault();
+  const f = imageFrom(e.clipboardData?.items);
+  if (!f) { t.querySelector(".ph-on").textContent = "복사된 이미지가 없어요"; return; }
+  setPhoto(+t.dataset.photoSlot, t.dataset.slot, f, t.closest(".ph"));
+});
+// PC: 이미지 파일을 사진 칸에 끌어다 놓기
+document.addEventListener("dragover", e => { const t = e.target.closest?.("[data-photo-slot]"); if (t) { e.preventDefault(); t.classList.add("drop"); } });
+document.addEventListener("dragleave", e => { const t = e.target.closest?.("[data-photo-slot]"); if (t) t.classList.remove("drop"); });
+document.addEventListener("drop", e => {
+  const t = e.target.closest?.("[data-photo-slot]"); if (!t) return;
+  e.preventDefault();
+  const f = imageFrom(e.dataTransfer?.files);
+  if (f) setPhoto(+t.dataset.photoSlot, t.dataset.slot, f, t.closest(".ph")); else t.classList.remove("drop");
 });
 document.addEventListener("click", e => {
   const el = e.target;
