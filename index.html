@@ -553,12 +553,15 @@ const randomId = (n = 24) => {
   const a = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
   return [...crypto.getRandomValues(new Uint8Array(n))].map(x => a[x % a.length]).join("");
 };
+// 예전 "메인" 사진은 없앴습니다: 불러올 때 빼고, 파이어베이스 사진 기록은 연결되면 비웁니다
+const DROPPED_PHOTOS = new Set();
 const normalize = d => {
   const s = Object.assign(blank(), d);
   if (!Array.isArray(s.memo)) s.memo = [{ text: String(s.memo || "") }];
   s.trip = Object.assign(blank().trip, s.trip);
   s.outline = Object.assign(blank().outline, s.outline || {});
   s.stays = (Array.isArray(s.stays) ? s.stays : []).map(x => ({ ...x, photos: { ...(x && x.photos) } }));
+  s.stays.forEach(x => { if (x.photos.main) DROPPED_PHOTOS.add(x.photos.main); delete x.photos.main; });
   // 예전 형식의 일정(활동 이름)을 세부 내용으로 옮깁니다
   s.itinerary.forEach(r => { if (r.title) { if (!r.detail) r.detail = r.title; delete r.title; } });
   return s;
@@ -690,7 +693,7 @@ function outlineHTML() {
 }
 
 /* ===================== 숙소 ===================== */
-const STAY_PHOTOS = [["loc", "위치"], ["main", "메인"], ["room", "방"]];
+const STAY_PHOTOS = [["loc", "위치"], ["room", "방"], ["voucher", "바우처"]];
 const NEW_STAY = () => ({ name: "", price: "", site: "", notes: "", photos: {} });
 // 숫자만 있는 가격은 "360,000원" 모양으로 (예전에 글로 적은 가격은 그대로)
 const wonFmt = v => { const d = String(v).replace(/[\s,원]/g, ""); return /^\d+$/.test(d) ? d.replace(/^0+(?=\d)/, "").replace(/\B(?=(\d{3})+(?!\d))/g, ",") + "원" : v; };
@@ -1633,6 +1636,7 @@ function removePhoto(id) {
 function photosReady() { [...photoPending].forEach(uploadPhoto); loadPhotos(); }
 // 화면에 필요한 사진 불러오기 (이 기기 사본 → 없으면 파이어베이스)
 function loadPhotos() {
+  if (fs && DROPPED_PHOTOS.size) { DROPPED_PHOTOS.forEach(removePhoto); DROPPED_PHOTOS.clear(); save(); }
   S.stays.flatMap(s => Object.values(s.photos)).filter(id => id && !PHOTO_CACHE.has(id) && !photoLoading.has(id)).forEach(async id => {
     photoLoading.add(id);
     let v = await idbGet(id);
