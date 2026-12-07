@@ -337,7 +337,7 @@
   .ph-x { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .45); color: #fff; font-size: 14px; line-height: 1; opacity: 0; }
   .ph:hover .ph-x, .ph-x:focus { opacity: 1; }
   .ph-wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--text-2); }
-  .stay-card .prop > b { width: 84px; }
+  .stay-card .prop > b { width: 100px; }
   .stay-card .prop { align-items: flex-start; }
   .stay-card .prop > b { padding-top: 3px; }
   .lightbox { position: fixed; inset: 0; z-index: 100; background: rgba(20, 18, 15, .85); display: flex; align-items: center; justify-content: center; padding: 20px; cursor: zoom-out; }
@@ -435,7 +435,7 @@
 
     .cols-snap, .cols-3, .cols-2, .stay-grid { grid-template-columns: 1fr; }
     .ph-x { opacity: 1; }
-    .stay-card .prop > b { width: 72px; }
+    .stay-card .prop > b { width: 96px; }
     .cs-row { grid-template-columns: 76px minmax(0, 1fr) 92px 34px; gap: 6px; }
     .page { padding-top: 24px; }
     .page-icon { font-size: 48px; }
@@ -727,8 +727,10 @@ function staysHTML() {
         <button class="del" type="button" data-del-stay="${i}" aria-label="숙소 내용 지우기" title="숙소 내용 지우기">×</button></div><hr>
       <div class="stay-photos">${STAY_PHOTOS.map(([k, label]) => photoHTML(i, k, label, s.photos[k])).join("")}</div>
       <div class="prop"><b>💰 가격</b><input class="won-live" inputmode="numeric" data-list="stays" data-row="${i}" data-k="price" value="${esc(wonFmt(rtPlain(s.price)))}" placeholder="숫자만 입력 · 예: 360000" aria-label="가격"></div>
+      ${[["checkin", "🛎️ 체크인", "예: 15:00"], ["checkout", "🧳 체크아웃", "예: 11:00"]].map(([k, label, ph]) =>
+        `<div class="prop"><b>${label}</b><input class="stay-time" inputmode="numeric" data-list="stays" data-row="${i}" data-k="${k}" value="${esc(s[k] || "")}" placeholder="${ph}" aria-label="${label.slice(3)} 시간"></div>`).join("")}
       ${f(i, "site", "🔗 예약", "예: 아고다 · 예약 링크 붙여넣기")}
-      ${f(i, "notes", "✨ 특징", "예: 조식 포함, 주차 무료, 공항까지 20분", true)}
+      ${f(i, "notes", "📝 비고", "예: 조식 포함, 주차 무료, 공항까지 20분", true)}
     </div></div>`; }
 }
 
@@ -1331,6 +1333,9 @@ document.addEventListener("change", e => {
   if (d.path === "trip.start" || d.path === "trip.end") rerender();
   if (d.path === "trip.dest") loadWeather();
   if (d.tbl === "expenses" && d.k === "date") rerender();   // 날짜가 바뀌면 휴대폰용 일자별 묶음을 다시 정리
+  if (t.classList.contains("stay-time")) {   // 1500 → 15:00
+    const v = fmtTime(t.value); t.value = v; S.stays[+d.row][d.k] = v; save();
+  }
   if (d.tbl === "itinerary" && d.k === "time") {   // 시간 형식 정리 후 오전/오후 구분 다시 계산
     const v = fmtTime(t.value);
     if (v !== S.itinerary[+d.row].time) { S.itinerary[+d.row].time = v; save(); }
