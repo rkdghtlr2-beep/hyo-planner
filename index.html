@@ -174,6 +174,8 @@
   .wx-days .hi { font-weight: 700; }
   .wx-days .lo { color: var(--text-2); }
   .wx-msg { color: var(--text-2); font-size: 14px; padding: 8px 0; }
+  .wx-head { display: flex; align-items: baseline; gap: 8px; }
+  .wx-src { margin-left: auto; color: var(--text-2); font-size: 11px; font-weight: 400; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 
   .clock { font-variant-numeric: tabular-nums; }
   .clock .big { font-size: 34px; font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; }
@@ -1199,7 +1201,7 @@ function render() {
       </div></div>
 
       <div class="callout yellow"><div class="cbody">
-        <h3>🌤️ 날씨</h3><hr>
+        <h3 class="wx-head">🌤️ 날씨<span class="wx-src" id="wxSrc"></span></h3><hr>
         <div id="weather"><div class="wx-msg">${t.dest ? "불러오는 중…" : "목적지를 입력하면 날씨가 표시돼요."}</div></div>
       </div></div>
 
@@ -1438,10 +1440,17 @@ const WMO = {
   80: ["🌦️", "소나기"], 81: ["🌦️", "소나기"], 82: ["⛈️", "강한 소나기"], 85: ["🌨️", "눈 소나기"], 86: ["🌨️", "눈 소나기"],
   95: ["⛈️", "뇌우"], 96: ["⛈️", "뇌우"], 99: ["⛈️", "뇌우"],
 };
+// 나라별로 Open-Meteo가 자동으로 고르는 기상청 (목록에 없는 나라는 세계 예보 자료)
+const WX_SRC = {
+  JP: "일본 기상청", KR: "한국 기상청", DE: "독일 기상청", AT: "독일 기상청",
+  FR: "프랑스 기상청", US: "미국 기상청(NOAA)", CA: "캐나다 기상청",
+};
+const wxSource = cc => WX_SRC[cc] ? WX_SRC[cc] + " 자료" : "세계 예보 자료(ECMWF 등)";
 let LOC = null, WX = null, wxReq = 0;
 async function loadWeather() {
   const q = (S.trip.dest || "").trim();
   const box = () => $("#weather");
+  if ($("#wxSrc")) $("#wxSrc").textContent = "";
   if (!q) { LOC = WX = null; if (box()) box().innerHTML = `<div class="wx-msg">목적지를 입력하면 날씨가 표시돼요.</div>`; tick(); return; }
   const id = ++wxReq;
   if (box()) box().innerHTML = `<div class="wx-msg">불러오는 중…</div>`;
@@ -1456,7 +1465,7 @@ async function loadWeather() {
     if (!loc) throw new Error("notfound");
     const f = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&current=temperature_2m,weather_code,apparent_temperature&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=16`).then(r => r.json());
     if (id !== wxReq) return;
-    LOC = { name: loc.name, country: loc.country || "", tz: f.timezone || loc.timezone };
+    LOC = { name: loc.name, country: loc.country || "", cc: (loc.country_code || "").toUpperCase(), tz: f.timezone || loc.timezone };
     WX = f;
     drawWeather();
   } catch (err) {
@@ -1488,6 +1497,11 @@ function drawWeather() {
   box.innerHTML = `<div class="wx-now"><span class="em">${em}</span><div><div class="t">${Math.round(c.temperature_2m)}°C</div>
     <div class="d">${esc(LOC.name)}${LOC.country ? ", " + esc(LOC.country) : ""} · 지금 ${desc} · 체감 ${Math.round(c.apparent_temperature)}°</div></div></div>
     ${days ? `<div class="wx-days">${days}</div>` : ""}${note ? `<div class="wx-msg">${note}</div>` : ""}`;
+  const src = $("#wxSrc");
+  if (src) {
+    src.textContent = `출처: ${wxSource(LOC.cc)} · Open-Meteo 제공`;
+    src.title = "가까운 날은 이 기관의 예측 자료, 먼 날은 세계 예보 자료가 함께 쓰여요. 공식 발표 예보와 조금 다를 수 있어요.";
+  }
 }
 
 /* ===================== 시간 ===================== */
