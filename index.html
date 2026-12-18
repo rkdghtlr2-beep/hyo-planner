@@ -291,6 +291,14 @@
   .irow:hover .drag { opacity: 1; }
   .drag-ghost { opacity: .4; background: var(--focus); }
   .irow .del { opacity: .55; }
+  /* 저장된 일정 줄 (누르면 고치기) / 입력 중인 줄의 저장 버튼 */
+  .irow.viewing { cursor: pointer; }
+  .irow.viewing:hover .iv { color: var(--text); }
+  .irow .iv { width: 100%; padding: 8px 6px; font-size: 14px; line-height: 1.5; text-align: center; overflow-wrap: anywhere; }
+  .irow .iv a { color: #2f6fb3; }
+  .iv-pill { display: inline-block; background: var(--tag-gray); border-radius: 14px; padding: 1px 10px; font-size: 13px; }
+  .isave { flex: none; border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 4px 14px; font-size: 13px; font-weight: 600; color: var(--text); margin: 4px; }
+  .isave:hover { background: var(--hover); }
   .irow .del:hover { opacity: 1; }
   .ibody { min-height: 8px; }
   .ibody:empty { min-height: 40px; }
@@ -305,8 +313,12 @@
   .todo .bullet { width: 12px; text-align: center; color: var(--text-2); flex: none; }
   .todo:has(.bullet) { gap: 4px; }   /* 점 목록은 점과 글 사이를 좁게 */
   /* 점 목록 들여쓰기: Tab / 줄 맨 앞에 "- " → 하위 항목, Shift+Tab / 맨 앞에서 지우기 → 원래대로 */
-  .todo.lv1 { padding-left: 22px; }
-  .todo.lv1 .bullet { font-size: 13px; }
+  /* 하위 항목은 점 대신 ㄴ자 선으로 위 항목에 이어 붙입니다 (선 자리를 잡고 끌 수 있음) */
+  .todo.lv1 { padding-left: 18px; position: relative; }
+  .todo.lv1 .bullet { color: transparent; }
+  .todo.lv1::before, .todo.lv1:has(+ .todo.lv1)::after { content: ""; position: absolute; left: 8px; border-left: 1.5px solid color-mix(in srgb, var(--text) 28%, transparent); pointer-events: none; }
+  .todo.lv1::before { top: -6px; height: 21px; width: 19px; border-bottom: 1.5px solid color-mix(in srgb, var(--text) 28%, transparent); border-bottom-left-radius: 4px; }
+  .todo.lv1:has(+ .todo.lv1)::after { top: 13px; bottom: 0; }
   /* 일자별 확인사항·메모: 점(•)을 잡고 끌어서 순서 바꾸기 (확인사항은 다른 일차로도) */
   .ol-list .bullet, .memo-list .bullet { cursor: grab; touch-action: none; user-select: none; padding: 4px 0; }
   .ol-list { min-height: 8px; }
@@ -415,6 +427,17 @@
   .tl-mode .irow > :nth-child(4) :is(textarea:not(:placeholder-shown), .rt:not(:empty)) { background: var(--tag-gray); border-color: transparent; }
   .tl-mode .irow > :nth-child(6) :is(textarea, .rt) { font-size: 13px !important; color: var(--text-2); padding: 3px 8px; margin-bottom: 12px; }
   .tl-mode .irow .maplink { top: 2px; right: 4px; }
+  /* 저장된 일정: 칸 없이 글만 (시간 · 세부 내용, 그 아래 📍장소 · 비용은 적었을 때만) */
+  .tl-mode .irow.viewing { padding-bottom: 8px; }
+  .tl-mode .irow.viewing .iv { text-align: left; padding: 4px 8px; margin: 4px 4px 0; }
+  .tl-mode .irow.viewing .iv-time { text-align: center; font-weight: 600; color: var(--text-2); font-size: 13px; padding: 6px 4px; letter-spacing: -0.02em; }
+  .tl-mode .irow.viewing .iv-detail { font-weight: 600; padding-top: 5px; }
+  .tl-mode .irow.viewing .iv-place, .tl-mode .irow.viewing .iv-cost { padding-top: 0; padding-bottom: 0; }
+  .tl-mode .irow.viewing .iv-place .maplink { position: static; margin-left: 2px; }
+  .tl-mode .irow.viewing .iv-cost { font-size: 13px; color: var(--text-2); padding-top: 3px; }
+  .tl-mode .irow .c-cost:has(.isave) { align-items: flex-start; }
+  .tl-mode .irow .c-cost:has(.isave) .rt { flex: 1; width: auto; }
+  .tl-mode .irow .isave { margin: 4px 4px 12px; }
   /* 지출 기록 → 일자별 묶음 (표 대신 목록) */
   .tl-mode .exp-wrap > .db { display: none; }
   .tl-mode .exp-m { display: block; }
@@ -424,6 +447,7 @@
     .tl-mode .tl-center { max-width: 860px; margin: 0 auto; }
     .tl-mode .irow { grid-template-columns: 16px 140px 26px minmax(0, 1fr) minmax(0, 1fr) 30px; }
     .tl-mode .irow > :nth-child(3) textarea { font-size: 15px !important; padding: 5px 6px; margin: 4px; width: calc(100% - 8px); }
+    .tl-mode .irow.viewing .iv-time { font-size: 15px; }
     .tl-mode .e-cat { min-width: 96px; }
     .tl-mode .e-amt { width: 120px; }
     .tl-mode .e-note { flex: 1 1 0; }
@@ -835,14 +859,35 @@ const cellTA = (i, k, v, ph) => k !== "time"
   :
   `<textarea rows="1" data-tbl="itinerary" data-row="${i}" data-k="${k}" placeholder="${ph}" aria-label="${ph}">${esc(v ?? "")}</textarea>`;
 
+/* 일정 한 줄: 입력 중일 때만 칸(시간·세부 내용·장소·비용)을 보여주고, '저장'하면 깔끔한 한 줄로.
+   저장된 줄을 누르면 다시 고칠 수 있습니다. (입력 중 표시는 이 기기에서만, 새로고침하면 저장된 모양) */
+const ITIN_EDIT = new WeakSet();
+const itinFilled = r => ["time", "place", "detail", "cost"].some(k => rtPlain(r[k] ?? "").trim());
+const itinEditing = r => ITIN_EDIT.has(r) || !itinFilled(r);
+function saveItin(i) {
+  const r = S.itinerary[i]; if (!r) return;
+  if (!itinFilled(r)) S.itinerary.splice(i, 1);   // 아무것도 안 쓴 줄은 저장 대신 지웁니다
+  else { ITIN_EDIT.delete(r); if (r.time) r.time = fmtTime(r.time); }
+  save(); rerender();
+}
 function irowHTML(r, i, ap, cont) {
-  return `<div class="irow ${cont ? "cont" : ""}" data-i="${i}" data-rowid="itinerary:${i}">
+  const edit = itinEditing(r), place = rtPlain(r.place ?? "").trim();
+  if (!edit) return `<div class="irow viewing ${cont ? "cont" : ""}" data-i="${i}" data-rowid="itinerary:${i}" title="눌러서 고치기">
+    <div class="drag" title="끌어서 옮기기">⋮⋮</div>
+    <div class="c-ampm">${ap || ""}</div>
+    <div><div class="iv iv-time">${esc(r.time || "")}</div></div>
+    <div class="c-place">${place ? `<div class="iv iv-place"><span class="iv-pill">📍 ${rtHTML(r.place)}</span><a class="maplink" href="#" data-map="itinerary:${i}" title="지도에서 보기">↗</a></div>` : ""}</div>
+    <div><div class="iv iv-detail">${rtHTML(r.detail)}</div></div>
+    <div class="c-cost">${rtPlain(r.cost ?? "").trim() ? `<div class="iv iv-cost">${rtHTML(r.cost)}</div>` : ""}</div>
+    <div class="c-x"><button class="del" type="button" data-del="itinerary" data-row="${i}" title="삭제" aria-label="일정 삭제">×</button></div>
+  </div>`;
+  return `<div class="irow editing ${cont ? "cont" : ""}" data-i="${i}" data-rowid="itinerary:${i}">
     <div class="drag" title="끌어서 옮기기">⋮⋮</div>
     <div class="c-ampm">${ap || ""}</div>
     <div>${cellTA(i, "time", r.time, "00:00 ~ 00:00")}</div>
     <div class="c-place">${cellTA(i, "place", r.place, "장소")}<a class="maplink" href="#" data-map="itinerary:${i}" title="지도에서 보기">↗</a></div>
     <div>${cellTA(i, "detail", r.detail, "세부 내용")}</div>
-    <div class="c-cost">${cellTA(i, "cost", r.cost, "비용 · 예: 공항버스 17,000원")}</div>
+    <div class="c-cost">${cellTA(i, "cost", r.cost, "비용 · 예: 공항버스 17,000원")}<button class="isave" type="button" data-save-itin="${i}">저장</button></div>
     <div class="c-x"><button class="del" type="button" data-del="itinerary" data-row="${i}" title="삭제" aria-label="일정 삭제">×</button></div>
   </div>`;
 }
@@ -1125,7 +1170,7 @@ document.addEventListener("keydown", e => {
 
 // 링크 누르면 새 탭으로 열기 (글자를 고르는 중이 아닐 때)
 document.addEventListener("click", e => {
-  const a = e.target.closest?.(".rt a[href]");
+  const a = e.target.closest?.(".rt a[href], .iv a[href]");
   if (a && getSelection().isCollapsed) { e.preventDefault(); window.open(a.href, "_blank", "noopener"); }
 });
 // 칸을 벗어날 때 주소를 링크로 바꿔 저장
@@ -1400,6 +1445,7 @@ document.addEventListener("beforeinput", e => {
   if (isTouch || shiftDown || !t.matches(".irow textarea, .irow .rt")) return;
   if (e.inputType !== "insertLineBreak" && e.inputType !== "insertParagraph") return;
   e.preventDefault();
+  if (t.dataset.k === "cost") { const i = +t.dataset.row; t.blur(); return saveItin(i); }   // 마지막 칸(비용)에서 Enter = 저장
   const all = $$(".irow textarea, .irow .rt"), nx = all[all.indexOf(t) + 1];
   const target = nx && { row: nx.dataset.row, k: nx.dataset.k };
   t.blur();   // 칸을 벗어나며 시간 정리 등이 적용됨 (화면이 다시 그려질 수 있음)
@@ -1431,6 +1477,16 @@ document.addEventListener("click", e => {
   const el = e.target;
   const view = el.closest("[data-view]");
   if (view) { S.view = view.dataset.view; save(); return rerender(); }
+
+  // 일정: 저장 버튼 / 저장된 줄을 누르면 다시 고치기 (끌기·삭제·지도·링크는 제외)
+  const sv = el.closest("[data-save-itin]");
+  if (sv) return saveItin(+sv.dataset.saveItin);
+  const vr = el.closest(".irow.viewing");
+  if (vr && !el.closest(".drag, .del, .maplink, a")) {
+    const i = +vr.dataset.i; ITIN_EDIT.add(S.itinerary[i]); rerender();
+    const f = $(`.irow [data-tbl="itinerary"][data-row="${i}"][data-k="detail"]`); if (f) f.focus({ preventScroll: true });
+    return;
+  }
 
   const add = el.closest("[data-add]");
   if (add) {
