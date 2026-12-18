@@ -1407,7 +1407,7 @@ document.addEventListener("input", e => {
   const val = isRt ? rtValue(t) : t.type === "checkbox" ? t.checked : t.classList.contains("num") ? parseNum(t.value) : t.value;
   if (isRt && val === "" && t.innerHTML) t.innerHTML = "";   // 다 지우면 안내 문구가 다시 보이도록
   if (d.path) setPath(d.path, val);
-  else if (d.tbl) S[d.tbl][+d.row][d.k] = val;
+  else if (d.tbl) { S[d.tbl][+d.row][d.k] = val; if (d.tbl === "itinerary") ITIN_EDIT.add(S.itinerary[+d.row]); }   // 쓰는 중인 일정은 '저장'을 누를 때까지 열어 둠
   else if (d.list) { getPath(d.list)[+d.row][d.k] = val; if (d.k === "done") t.closest(".todo").classList.toggle("done", val); }
   else return;
   if (t.classList.contains("pill")) {
@@ -1450,6 +1450,18 @@ document.addEventListener("beforeinput", e => {
   const target = nx && { row: nx.dataset.row, k: nx.dataset.k };
   t.blur();   // 칸을 벗어나며 시간 정리 등이 적용됨 (화면이 다시 그려질 수 있음)
   if (target) { const el = $(`.irow [data-row="${target.row}"][data-k="${target.k}"]`); if (el) el.focus(); }
+});
+
+// 일정 입력 중 Tab: 시간 → 세부 내용 → 장소 → 비용 → 저장 버튼 (Shift+Tab은 거꾸로)
+const ITIN_TAB = ["time", "detail", "place", "cost"];
+document.addEventListener("keydown", e => {
+  const t = e.target;
+  if (e.key !== "Tab" || e.isComposing || !t.matches?.(".irow textarea, .irow .rt") || !t.dataset.k) return;
+  const i = t.dataset.row, k = ITIN_TAB[ITIN_TAB.indexOf(t.dataset.k) + (e.shiftKey ? -1 : 1)];
+  if (!k) return;   // 비용 다음은 원래대로 저장 버튼으로
+  e.preventDefault();
+  t.blur();   // 시간 정리 등으로 화면이 다시 그려질 수 있어서, 다시 찾아서 이동
+  $(`.irow [data-tbl="itinerary"][data-row="${i}"][data-k="${k}"]`)?.focus();
 });
 
 // 꾸밀 수 있는 칸의 Enter: 여러 줄 칸은 줄 바꿈, 체크리스트·메모는 다음 항목 추가, 나머지는 입력 끝내기
