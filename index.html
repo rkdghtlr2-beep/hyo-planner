@@ -304,6 +304,9 @@
   .todo .del { width: 24px; height: 26px; }
   .todo .bullet { width: 12px; text-align: center; color: var(--text-2); flex: none; }
   .todo:has(.bullet) { gap: 4px; }   /* 점 목록은 점과 글 사이를 좁게 */
+  /* 점 목록 들여쓰기: Tab / 줄 맨 앞에 "- " → 하위 항목, Shift+Tab / 맨 앞에서 지우기 → 원래대로 */
+  .todo.lv1 { padding-left: 22px; }
+  .todo.lv1 .bullet { font-size: 13px; }
   /* 일자별 확인사항·메모: 점(•)을 잡고 끌어서 순서 바꾸기 (확인사항은 다른 일차로도) */
   .ol-list .bullet, .memo-list .bullet { cursor: grab; touch-action: none; user-select: none; padding: 4px 0; }
   .ol-list { min-height: 8px; }
@@ -571,6 +574,8 @@ const DROPPED_PHOTOS = new Set();
 const normalize = d => {
   const s = Object.assign(blank(), d);
   if (!Array.isArray(s.memo)) s.memo = [{ text: String(s.memo || "") }];
+  // 메모를 "- 내용"처럼 적어 둔 줄은 한 칸 들여쓴 하위 항목으로 바꿉니다
+  s.memo.forEach(m => { if (m && typeof m.text === "string" && !m.lv && /^\s*-\s+/.test(m.text)) { m.text = m.text.replace(/^\s*-\s+/, ""); m.lv = 1; } });
   s.trip = Object.assign(blank().trip, s.trip);
   s.outline = Object.assign(blank().outline, s.outline || {});
   s.stays = (Array.isArray(s.stays) ? s.stays : []).map(x => ({ ...x, photos: { ...(x && x.photos) } }));
@@ -1137,10 +1142,39 @@ document.addEventListener("paste", e => {
   txt.split("\n").forEach((line, k) => { if (k) document.execCommand("insertLineBreak"); if (line) document.execCommand("insertText", false, line); });
 });
 
+/* ===================== 점 목록 들여쓰기 =====================
+   Tab 또는 줄 맨 앞에 "- " → 하위 항목(◦), Shift+Tab 또는 맨 앞에서 Backspace → 원래대로 */
+function setLevel(t, lv) {
+  const it = getPath(t.dataset.list)[+t.dataset.row]; if (!it || !!it.lv === !!lv) return false;
+  if (lv) it.lv = 1; else delete it.lv;
+  const row = t.closest(".todo"); row.classList.toggle("lv1", !!lv); row.querySelector(".bullet").textContent = lv ? "◦" : "•";
+  save(); return true;
+}
+const bulletRt = t => t?.classList?.contains("rt") && t.dataset.k === "text" && t.closest(".todo")?.querySelector(".bullet");
+const caretAtStart = t => {
+  const s = getSelection(); if (!s.rangeCount || !s.isCollapsed) return false;
+  const r = document.createRange(); r.selectNodeContents(t); r.setEnd(s.getRangeAt(0).startContainer, s.getRangeAt(0).startOffset);
+  return r.toString() === "";
+};
+document.addEventListener("keydown", e => {
+  const t = e.target; if (e.isComposing || !bulletRt(t)) return;
+  if (e.key === "Tab") { e.preventDefault(); setLevel(t, !e.shiftKey); }
+  else if (e.key === "Backspace" && caretAtStart(t) && getPath(t.dataset.list)[+t.dataset.row]?.lv) { e.preventDefault(); setLevel(t, false); }
+});
+// 줄 맨 앞에 "- " 를 치면 하위 항목으로 (휴대폰처럼 Tab 키가 없을 때)
+document.addEventListener("input", e => {
+  const t = e.target; if (!bulletRt(t)) return;
+  const w = document.createTreeWalker(t, NodeFilter.SHOW_TEXT), first = w.nextNode();
+  if (!first || !/^\s*-[\s\u00a0]/.test(first.nodeValue)) return;
+  first.nodeValue = first.nodeValue.replace(/^\s*-[\s\u00a0]+/, "");
+  setLevel(t, true);
+  const r = document.createRange(); r.setStart(first, 0); r.collapse(true); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+}, true);
+
 /* ===================== 체크리스트 ===================== */
 function todosHTML(path, items, bullet = false, ph = "") {
-  return items.map((it, i) => `<div class="todo ${it.done && !bullet ? "done" : ""}">
-      ${bullet ? `<span class="bullet">•</span>` : `<input type="checkbox" data-list="${path}" data-row="${i}" data-k="done" ${it.done ? "checked" : ""} aria-label="완료">`}
+  return items.map((it, i) => `<div class="todo ${it.done && !bullet ? "done" : ""}${bullet && it.lv ? " lv1" : ""}">
+      ${bullet ? `<span class="bullet">${it.lv ? "◦" : "•"}</span>` : `<input type="checkbox" data-list="${path}" data-row="${i}" data-k="done" ${it.done ? "checked" : ""} aria-label="완료">`}
       ${rt(`data-list="${path}" data-row="${i}" data-k="text"`, it.text, ph || (bullet ? "리스트" : "할 일"))}
       <button class="del" type="button" data-del-item="${path}" data-row="${i}" aria-label="삭제">×</button>
     </div>`).join("") + `<button class="add" type="button" data-add-item="${path}">+ 항목 추가</button>`;
@@ -1381,7 +1415,7 @@ document.addEventListener("beforeinput", e => {
   if (t.hasAttribute("data-multi")) return void document.execCommand("insertLineBreak");
   if (t.closest(".todo") && t.dataset.list) {
     const list = getPath(t.dataset.list), i = +t.dataset.row;
-    list.splice(i + 1, 0, { text: "" }); save(); rerender();
+    list.splice(i + 1, 0, list[i].lv ? { text: "", lv: 1 } : { text: "" }); save(); rerender();   // 들여쓴 항목 다음은 같은 들여쓰기로
     const nx = $(`[data-list="${t.dataset.list}"][data-row="${i + 1}"][data-k="text"]`); if (nx) nx.focus({ preventScroll: true });
   } else t.blur();
 });
